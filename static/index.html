@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Mobile Tower v3.2</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg0:#07070d;--bg1:#0f0f18;--bg2:#161622;--bg3:#1c1c2e;
+  --bdr:#1e1e30;--bdr2:#2a2a42;--bdr3:#363658;
+  --t1:#e8e8f0;--t2:#8888a8;--t3:#484868;
+  --acc:#6366f1;--acc2:#818cf8;--accg:rgba(99,102,241,.12);--accb:rgba(99,102,241,.06);
+  --grn:#22c55e;--grnb:rgba(34,197,94,.08);--grnbr:rgba(34,197,94,.18);
+  --red:#ef4444;--redb:rgba(239,68,68,.08);--redbr:rgba(239,68,68,.18);
+  --org:#f59e0b;--orgb:rgba(245,158,11,.08);
+  --blu:#3b82f6;--blub:rgba(59,130,246,.08);
+  --cyn:#06b6d4;--cynb:rgba(6,182,212,.08);
+  --mrn:#dc2626;--mrnb:rgba(220,38,38,.15);
+  --mono:'JetBrains Mono',monospace;--body:'DM Sans',sans-serif;--head:'Space Grotesk',sans-serif;
+  --r:7px;--rl:11px;--rx:16px;
+  --sidebar:200px;
+  --shadow:0 4px 24px rgba(0,0,0,.4);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg0);color:var(--t1);font-family:var(--body);font-size:14px;line-height:1.6}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:3px}
+
+/* ── Layout ── */
+.layout{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:var(--sidebar);min-width:var(--sidebar);background:var(--bg1);border-right:1px solid var(--bdr);display:flex;flex-direction:column;overflow:hidden}
+.main{flex:1;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column}
+
+/* ── Sidebar ── */
+.sb-brand{padding:20px 18px 16px;border-bottom:1px solid var(--bdr);flex-shrink:0}
+.sb-brand h1{font-family:var(--head);font-size:17px;font-weight:700;letter-spacing:-.4px;line-height:1}
+.sb-brand h1 b{color:var(--acc)}
+.sb-brand .ver{font-family:var(--mono);font-size:9px;color:var(--t3);margin-top:3px}
+.sb-nav{flex:1;padding:10px 8px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:var(--r);cursor:pointer;font-size:13px;font-weight:500;color:var(--t2);border:none;background:none;width:100%;text-align:left;transition:all .15s}
+.nav-item:hover{background:var(--bg2);color:var(--t1)}
+.nav-item.active{background:var(--accg);color:var(--acc2);font-weight:600}
+.nav-item .ni{font-size:14px;flex-shrink:0;width:18px;text-align:center}
+.sb-footer{padding:12px 10px;border-top:1px solid var(--bdr);flex-shrink:0}
+.health-pill{display:flex;align-items:center;gap:7px;padding:8px 10px;background:var(--bg2);border-radius:var(--r);border:1px solid var(--bdr)}
+.health-dot{width:7px;height:7px;border-radius:50%;background:var(--grn);flex-shrink:0;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.health-dot.offline{background:var(--red);animation:none}
+.health-text{font-family:var(--mono);font-size:10px;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── Main header ── */
+.main-header{padding:20px 28px 0;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.page-title{font-family:var(--head);font-size:20px;font-weight:700;letter-spacing:-.3px}
+.page-title span{color:var(--acc)}
+.sse-badge{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;padding:4px 9px;border-radius:20px;background:var(--accg);color:var(--acc2);border:1px solid rgba(99,102,241,.2);opacity:0;transition:opacity .3s}
+.sse-badge.visible{opacity:1}
+.sse-dot{width:5px;height:5px;border-radius:50%;background:var(--acc2);animation:pulse .8s infinite}
+
+/* ── Content area ── */
+.view{padding:24px 28px;flex:1}
+.view-hidden{display:none}
+
+/* ── Cards & sections ── */
+.card{background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between}
+.card-header h3{font-family:var(--head);font-size:14px;font-weight:600}
+.card-body{padding:18px}
+.section-label{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--t3);margin-bottom:8px}
+
+/* ── Acquire toggle ── */
+.acq-toggle{display:flex;border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden;margin-bottom:18px;background:var(--bg2)}
+.acq-toggle button{flex:1;padding:9px 16px;border:none;background:transparent;color:var(--t3);font-size:12px;font-family:var(--head);font-weight:600;cursor:pointer;transition:all .15s;letter-spacing:-.1px}
+.acq-toggle button.active{background:var(--accg);color:var(--acc2)}
+.acq-toggle button:hover:not(.active){color:var(--t1)}
+
+/* ── Drop zone ── */
+.dropzone{border:2px dashed var(--bdr2);border-radius:var(--rl);padding:48px 32px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg2);position:relative}
+.dropzone:hover,.dropzone.over{border-color:var(--acc);background:var(--accb)}
+.dropzone h3{font-family:var(--head);font-size:15px;font-weight:600;margin-bottom:6px;color:var(--t1)}
+.dropzone p{color:var(--t3);font-size:12px}
+.dropzone input{display:none}
+.dz-icon{font-size:32px;margin-bottom:12px;display:block;color:var(--t3)}
+
+/* ── Package input ── */
+.pkg-area{background:var(--bg2);border:1px solid var(--bdr);border-radius:var(--rl);padding:36px 32px;text-align:center;display:none}
+.pkg-area h3{font-family:var(--head);font-size:15px;font-weight:600;margin-bottom:6px}
+.pkg-area p{color:var(--t3);font-size:12px;margin-bottom:18px}
+.input-row{display:flex;gap:8px;max-width:480px;margin:0 auto}
+.txt-input{flex:1;padding:10px 14px;border-radius:var(--r);border:1px solid var(--bdr);background:var(--bg0);color:var(--t1);font-size:13px;font-family:var(--mono);outline:none;transition:border-color .2s}
+.txt-input:focus{border-color:var(--acc)}
+.txt-input::placeholder{color:var(--t3)}
+
+/* ── Progress bar ── */
+.prog-wrap{margin-top:16px;display:none}
+.prog-wrap.show{display:block}
+.prog-bar{height:3px;background:var(--bdr);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:var(--acc);border-radius:2px;transition:width .4s,background .3s;width:0}
+.prog-status{font-size:11px;color:var(--t2);margin-top:7px;font-family:var(--mono)}
+
+/* ── Buttons ── */
+.btn{padding:8px 14px;border-radius:var(--r);border:1px solid var(--bdr);background:var(--bg2);color:var(--t1);font-size:12px;font-family:var(--body);font-weight:500;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--bg3);border-color:var(--bdr2)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn-primary:hover:not(:disabled){background:#4f52d8;border-color:#4f52d8}
+.btn-sm{padding:5px 10px;font-size:11px}
+.btn-green{border-color:var(--grn);color:var(--grn)}
+.btn-green:hover:not(:disabled){background:var(--grnb)}
+.btn-red{border-color:var(--red);color:var(--red)}
+.btn-red:hover:not(:disabled){background:var(--redb)}
+.btn-cyan{border-color:var(--cyn);color:var(--cyn)}
+.btn-cyan:hover:not(:disabled){background:var(--cynb)}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.2);border-top-color:currentColor;border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn-actions{display:flex;gap:6px;flex-wrap:wrap}
+
+/* ── Workflow panel ── */
+.wf-panel{display:none}
+.wf-panel.show{display:block}
+.wf-panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding:14px 18px;background:var(--bg2);border:1px solid var(--bdr);border-radius:var(--r)}
+.wf-panel-name{font-family:var(--head);font-size:14px;font-weight:600;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px}
+.wf-list{display:flex;flex-direction:column;gap:5px}
+.wf-row{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--r);transition:border-color .15s}
+.wf-row:hover{border-color:var(--bdr2)}
+.wf-row.child{margin-left:22px;border-left:2px solid var(--bdr3)}
+.wf-label{flex:1;font-size:13px;font-weight:500;min-width:0}
+.wf-msg{font-size:11px;color:var(--t3);font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.wf-bar{width:72px;height:3px;background:var(--bdr);border-radius:2px;overflow:hidden;flex-shrink:0}
+.wf-bar-fill{height:100%;border-radius:2px;transition:width .4s,background .3s}
+.wf-bar-fill.running{background:var(--blu)}
+.wf-bar-fill.completed{background:var(--grn)}
+.wf-bar-fill.error{background:var(--red)}
+.wf-bar-fill.queued{background:var(--t3)}
+
+/* ── Status badges ── */
+.badge{padding:3px 8px;border-radius:4px;font-size:10px;font-family:var(--mono);font-weight:600;text-transform:uppercase;letter-spacing:.3px;flex-shrink:0}
+.badge-running{background:var(--blub);color:var(--blu)}
+.badge-completed{background:var(--grnb);color:var(--grn)}
+.badge-error{background:var(--redb);color:var(--red)}
+.badge-queued{background:rgba(255,255,255,.04);color:var(--t3)}
+.badge-cancelled{background:var(--orgb);color:var(--org)}
+.badge-ready{background:var(--accg);color:var(--acc2)}
+.src-badge{padding:2px 6px;border-radius:3px;font-size:9px;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.3px;flex-shrink:0}
+.src-pkg{background:rgba(6,182,212,.1);color:var(--cyn);border:1px solid rgba(6,182,212,.2)}
+.src-file{background:rgba(99,102,241,.1);color:var(--acc2);border:1px solid rgba(99,102,241,.2)}
+.src-bundle{background:rgba(245,158,11,.1);color:var(--org);border:1px solid rgba(245,158,11,.2)}
+
+/* ── Effort spinner ── */
+.ee-spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--bdr);border-top-color:var(--acc);border-radius:50%;animation:spin .6s linear infinite}
+.effort-running{display:none;align-items:center;gap:8px;padding:10px 14px;background:var(--bg2);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:12px}
+.effort-running.show{display:flex}
+.effort-running span{font-size:12px;color:var(--t2);font-family:var(--mono)}
+
+/* ── Scan history ── */
+.scan-list{display:flex;flex-direction:column;gap:6px}
+.scan-item{background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--r);padding:13px 16px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:all .15s}
+.scan-item:hover{border-color:var(--bdr2);background:var(--bg2)}
+.scan-item-prog{position:relative;width:36px;height:36px;flex-shrink:0}
+.scan-item-prog svg{transform:rotate(-90deg)}
+.scan-item-prog circle{fill:none;stroke-width:3}
+.scan-item-prog .bg{stroke:var(--bdr)}
+.scan-item-prog .fg{stroke:var(--acc);transition:stroke-dashoffset .3s;stroke-linecap:round}
+.scan-prog-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8px;font-family:var(--mono);font-weight:700;color:var(--t2)}
+.scan-item-info{flex:1;min-width:0}
+.scan-item-name{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.scan-item-id{font-family:var(--mono);font-size:10px;color:var(--t3);margin-top:2px}
+.scan-item-meta{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.scan-date{font-size:11px;color:var(--t3);white-space:nowrap}
+
+/* ── Detail view ── */
+.det-hidden{display:none}
+.det-back{background:none;border:none;color:var(--t2);cursor:pointer;font-size:13px;font-family:var(--body);padding:0;margin-bottom:18px;display:flex;align-items:center;gap:5px;transition:color .15s}
+.det-back:hover{color:var(--t1)}
+.det-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap}
+.det-title{font-family:var(--head);font-size:19px;font-weight:700;line-height:1.3;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.det-meta{font-size:11px;color:var(--t3);font-family:var(--mono);margin-top:4px}
+.det-tabs{display:flex;gap:0;border-bottom:2px solid var(--bdr);margin:0 0 22px}
+.det-tab{padding:10px 18px;border:none;background:none;cursor:pointer;font-size:12px;font-weight:600;color:var(--t3);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .2s;font-family:var(--head)}
+.det-tab:hover{color:var(--t1)}
+.det-tab.active{color:var(--acc2);border-bottom-color:var(--acc2)}
+
+/* ── Findings ── */
+.findings-toolbar{padding:10px 16px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sev-filter{display:flex;gap:4px;flex-wrap:wrap}
+.sev-btn{padding:3px 9px;border-radius:20px;font-size:10px;font-family:var(--mono);font-weight:600;cursor:pointer;border:1px solid var(--bdr);background:var(--bg2);color:var(--t3);transition:all .15s}
+.sev-btn:hover{border-color:var(--bdr2);color:var(--t1)}
+.sev-btn.active-all{background:var(--accg);color:var(--acc2);border-color:rgba(99,102,241,.3)}
+.sev-btn.active-CRITICAL{background:var(--mrnb);color:var(--mrn);border-color:rgba(220,38,38,.3)}
+.sev-btn.active-HIGH{background:var(--redb);color:var(--red);border-color:rgba(239,68,68,.3)}
+.sev-btn.active-MEDIUM{background:var(--orgb);color:var(--org);border-color:rgba(245,158,11,.3)}
+.sev-btn.active-LOW{background:var(--grnb);color:var(--grn);border-color:rgba(34,197,94,.3)}
+.sev-btn.active-INFO{background:var(--blub);color:var(--blu);border-color:rgba(59,130,246,.3)}
+.sev-counts{display:flex;gap:6px;flex-wrap:wrap;padding:0 18px 10px}
+.sev-count{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;font-weight:600}
+.sev-dot{width:8px;height:8px;border-radius:50%}
+.sev-dot-CRITICAL{background:var(--mrn);box-shadow:0 0 6px var(--mrn)}
+.sev-dot-HIGH{background:var(--red);box-shadow:0 0 5px var(--red)}
+.sev-dot-MEDIUM{background:var(--org)}
+.sev-dot-LOW{background:var(--grn)}
+.sev-dot-INFO{background:var(--blu)}
+
+/* ── Finding cards ── */
+.finding-card{background:var(--bg0);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:8px;overflow:hidden}
+.finding-head{padding:12px 15px;display:flex;align-items:flex-start;gap:11px;cursor:pointer;transition:background .12s}
+.finding-head:hover{background:var(--bg2)}
+.sev-ind{width:9px;height:9px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.sev-ind-CRITICAL{background:var(--mrn);box-shadow:0 0 8px var(--mrn)}
+.sev-ind-HIGH{background:var(--red);box-shadow:0 0 6px var(--red)}
+.sev-ind-MEDIUM{background:var(--org)}
+.sev-ind-LOW{background:var(--grn)}
+.sev-ind-INFO,.sev-ind-UNKNOWN{background:var(--blu)}
+.finding-title{flex:1;font-size:13px;font-weight:600;line-height:1.4;color:#f0f0ff}
+.finding-badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.fbadge{padding:2px 7px;border-radius:4px;font-size:10px;font-family:var(--mono);font-weight:500;background:rgba(255,255,255,.04);color:var(--t2);border:1px solid var(--bdr)}
+.fbadge-CRITICAL{background:var(--mrnb);color:var(--mrn);border-color:rgba(220,38,38,.25)}
+.fbadge-HIGH{background:var(--redb);color:var(--red);border-color:rgba(239,68,68,.2)}
+.fbadge-MEDIUM{background:var(--orgb);color:var(--org);border-color:rgba(245,158,11,.2)}
+.fbadge-LOW{background:var(--grnb);color:var(--grn);border-color:rgba(34,197,94,.2)}
+.fbadge-INFO{background:var(--blub);color:var(--blu);border-color:rgba(59,130,246,.2)}
+.finding-chev{color:var(--t3);font-size:14px;padding:0 2px;transition:transform .2s;flex-shrink:0}
+.finding-chev.open{transform:rotate(180deg)}
+.finding-body{display:none;padding:0 15px 14px;border-top:1px solid var(--bdr)}
+.finding-body.open{display:block;padding-top:13px}
+.f-section{margin-bottom:13px}
+.f-section-label{font-size:10px;font-family:var(--mono);font-weight:700;color:#a78bfa;text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px}
+.f-section-body{font-size:13px;color:#cdd0e0;line-height:1.7}
+.f-section-body code{background:rgba(99,102,241,.1);color:var(--acc2);padding:1px 5px;border-radius:3px;font-family:var(--mono);font-size:12px}
+.code-block{background:#060610;border:1px solid var(--bdr);border-radius:6px;padding:11px 13px;font-family:var(--mono);font-size:11.5px;line-height:1.7;overflow-x:auto;white-space:pre-wrap;word-break:break-all;color:#86efac;position:relative}
+.code-copy{position:absolute;top:6px;right:8px;background:var(--bg2);border:1px solid var(--bdr);color:var(--t3);font-size:10px;padding:2px 8px;border-radius:4px;cursor:pointer;font-family:var(--mono)}
+.code-copy:hover{color:var(--t1);border-color:var(--bdr2)}
+.dft{display:inline-block;padding:2px 7px;background:var(--accg);border:1px solid rgba(99,102,241,.2);border-radius:4px;font-family:var(--mono);font-size:11px;color:var(--acc2);margin-right:4px;margin-bottom:4px}
+.raw-toggle{font-size:11px;font-family:var(--mono);color:var(--t3);cursor:pointer;border:none;background:none;padding:3px 0}
+.raw-toggle:hover{color:var(--t1)}
+.raw-block{display:none;margin-top:8px}
+.raw-block.open{display:block}
+
+/* ── Reports ── */
+.report-row{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bdr)}
+.report-row:last-child{border-bottom:none}
+.report-name{flex:1;font-size:12px;color:var(--t2);font-family:var(--mono)}
+.report-actions{display:flex;gap:6px}
+
+/* ── Effort estimation ── */
+.ee-input-row{display:flex;gap:8px;align-items:center;margin-bottom:22px}
+.ee-input-row input{flex:1;max-width:400px}
+.ee-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px}
+.ee-stat{background:var(--bg2);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 15px;position:relative;overflow:hidden}
+.ee-stat::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.ee-stat[data-t="total"]::before{background:var(--acc)}.ee-stat[data-t="api"]::before{background:var(--grn)}.ee-stat[data-t="cdn"]::before{background:var(--org)}.ee-stat[data-t="other"]::before{background:var(--cyn)}
+.ee-stat-num{font-size:22px;font-weight:700;font-family:var(--head);line-height:1}
+.ee-stat[data-t="total"] .ee-stat-num{color:var(--acc)}.ee-stat[data-t="api"] .ee-stat-num{color:var(--grn)}.ee-stat[data-t="cdn"] .ee-stat-num{color:var(--org)}.ee-stat[data-t="other"] .ee-stat-num{color:var(--cyn)}
+.ee-stat-lbl{font-size:10px;color:var(--t3);text-transform:uppercase;font-family:var(--mono);margin-top:3px;letter-spacing:.5px}
+.ee-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap}
+.ee-search{padding:7px 12px;border-radius:var(--r);border:1px solid var(--bdr);background:var(--bg2);color:var(--t1);font-size:12px;font-family:var(--mono);outline:none;width:240px;transition:border-color .2s}
+.ee-search:focus{border-color:var(--acc)}
+.ee-search::placeholder{color:var(--t3)}
+.ee-view-toggle{display:flex;border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden}
+.ee-view-toggle button{padding:5px 10px;border:none;background:var(--bg2);color:var(--t3);font-size:11px;font-family:var(--mono);cursor:pointer;transition:all .15s}
+.ee-view-toggle button:not(:last-child){border-right:1px solid var(--bdr)}.ee-view-toggle button.active{background:var(--accg);color:var(--acc2)}.ee-view-toggle button:hover:not(.active){color:var(--t1)}
+.ee-wrap{background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden}
+.ee-body{max-height:52vh;overflow-y:auto}
+.ee-domain-group{border-bottom:1px solid var(--bdr)}
+.ee-domain-group:last-child{border-bottom:none}
+.ee-domain-head{padding:9px 14px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:background .1s;user-select:none}
+.ee-domain-head:hover{background:var(--bg2)}
+.ee-domain-arrow{color:var(--t3);font-size:10px;transition:transform .2s;width:12px;text-align:center}.ee-domain-arrow.open{transform:rotate(90deg)}
+.ee-domain-name{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--t1);flex:1;word-break:break-all}
+.ee-domain-count{font-family:var(--mono);font-size:10px;color:var(--t3);background:rgba(255,255,255,.04);padding:2px 7px;border-radius:4px}
+.ee-domain-tags{display:flex;gap:3px}
+.ee-domain-body{display:none;border-top:1px solid var(--bdr)}.ee-domain-body.open{display:block}
+.ee-ep{padding:5px 14px 5px 34px;font-family:var(--mono);font-size:11px;color:#cdd0e0;border-bottom:1px solid rgba(30,30,46,.4);display:flex;align-items:center;gap:7px;transition:background .1s;line-height:1.6}
+.ee-ep:last-child{border-bottom:none}.ee-ep:hover{background:var(--bg2)}
+.ee-ep .ee-url-path{word-break:break-all;flex:1}
+.ee-flat-ep{padding:6px 14px;font-family:var(--mono);font-size:11px;color:#cdd0e0;border-bottom:1px solid rgba(30,30,46,.4);display:flex;align-items:center;gap:7px;transition:background .1s}
+.ee-flat-ep:hover{background:var(--bg2)}.ee-flat-ep .ee-url-text{word-break:break-all;flex:1}
+.ee-copy-btn{opacity:0;transition:opacity .15s;background:none;border:none;color:var(--t3);cursor:pointer;font-size:11px;padding:2px 4px;flex-shrink:0}
+.ee-ep:hover .ee-copy-btn,.ee-flat-ep:hover .ee-copy-btn{opacity:1}
+.ee-tag{padding:2px 5px;border-radius:3px;font-size:9px;font-weight:700;text-transform:uppercase;flex-shrink:0;letter-spacing:.3px}
+.ee-tag-api{background:rgba(34,197,94,.1);color:var(--grn);border:1px solid rgba(34,197,94,.2)}
+.ee-tag-cdn{background:var(--orgb);color:var(--org);border:1px solid rgba(245,158,11,.2)}
+.ee-tag-other{background:rgba(255,255,255,.03);color:var(--t3);border:1px solid var(--bdr)}
+.ee-result-header{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--bdr);flex-wrap:wrap}
+.ee-pkg-name{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--t1)}
+.ee-fw-badge{padding:4px 10px;border-radius:5px;font-size:11px;font-family:var(--mono);font-weight:600;background:var(--accg);color:var(--acc2);border:1px solid rgba(99,102,241,.25)}
+.ee-conf-badge{padding:4px 10px;border-radius:5px;font-size:11px;font-family:var(--mono);background:rgba(255,255,255,.03);color:var(--t2);border:1px solid var(--bdr)}
+.ee-hist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.ee-hist-card{background:var(--bg2);border:1px solid var(--bdr);border-radius:var(--r);padding:13px 15px;cursor:pointer;transition:all .15s;position:relative}
+.ee-hist-card:hover{border-color:var(--bdr2);background:var(--bg3)}
+.ee-hist-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-bottom:9px}
+.ee-hist-pkg{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--t1);word-break:break-all;line-height:1.4}
+.ee-hist-del{opacity:0;transition:opacity .15s;background:none;border:none;color:var(--t3);cursor:pointer;font-size:12px;padding:2px 4px;flex-shrink:0;border-radius:4px}
+.ee-hist-card:hover .ee-hist-del{opacity:1}.ee-hist-del:hover{color:var(--red);background:var(--redb)}
+.ee-hist-meta{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:9px}
+.ee-hist-nums{display:flex;gap:12px;padding-top:9px;border-top:1px solid var(--bdr)}
+.ee-hist-num{display:flex;flex-direction:column;align-items:center;gap:2px}
+.ee-hist-num-val{font-family:var(--head);font-size:16px;font-weight:700}.ee-hist-num-lbl{font-size:9px;color:var(--t3);text-transform:uppercase;font-family:var(--mono);letter-spacing:.3px}
+.ee-hist-date{font-size:10px;color:var(--t3);font-family:var(--mono)}
+
+/* ── Toast system ── */
+.toast-container{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{padding:10px 15px;border-radius:var(--r);font-size:12px;font-family:var(--mono);animation:toastIn .2s ease-out;border:1px solid;pointer-events:all;display:flex;align-items:center;gap:8px;max-width:320px}
+.toast-icon{font-size:13px;flex-shrink:0}
+.toast-ok{background:rgba(34,197,94,.12);color:var(--grn);border-color:var(--grnbr)}
+.toast-err{background:rgba(239,68,68,.12);color:var(--red);border-color:var(--redbr)}
+.toast-info{background:var(--blub);color:var(--blu);border-color:rgba(59,130,246,.2)}
+@keyframes toastIn{from{transform:translateX(40px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes toastOut{to{transform:translateX(40px);opacity:0;max-height:0;padding:0;margin:0;border-width:0}}
+.toast.leaving{animation:toastOut .25s ease-in forwards}
+
+/* ── Empty states ── */
+.empty{text-align:center;padding:64px 24px;color:var(--t3)}
+.empty .empty-icon{font-size:40px;margin-bottom:14px;display:block;opacity:.4}
+.empty h3{font-family:var(--head);font-size:15px;color:var(--t2);margin-bottom:5px}
+.empty p{font-size:12px}
+
+/* ── RASP/SSL ── */
+.rasp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:18px}
+.rasp-card{background:var(--bg0);border:1px solid var(--bdr);border-radius:var(--r);padding:14px}
+.rasp-card-label{font-size:10px;color:var(--t3);text-transform:uppercase;font-family:var(--mono);margin-bottom:5px}
+.rasp-card-val{font-size:22px;font-weight:700;line-height:1}
+.rasp-checks-grid{background:var(--bg0);border:1px solid var(--bdr);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.rasp-check-row{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:var(--bg1);border-radius:5px;margin-bottom:5px}
+.rasp-check-row:last-child{margin-bottom:0}
+
+/* ── Mobile bottom nav ── */
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--bg1);border-top:1px solid var(--bdr);padding:8px 0 env(safe-area-inset-bottom,8px);z-index:100}
+.bottom-nav-inner{display:flex;justify-content:space-around}
+.bottom-nav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;padding:4px 20px;color:var(--t3);font-size:10px;font-family:var(--body);transition:color .15s}
+.bottom-nav-btn:hover,.bottom-nav-btn.active{color:var(--acc2)}
+.bottom-nav-btn .bni{font-size:18px}
+
+@media(max-width:768px){
+  .layout{flex-direction:column}
+  .sidebar{display:none}
+  .main{padding-bottom:60px}
+  .bottom-nav{display:block}
+  .view{padding:16px 14px}
+  .ee-stats{grid-template-columns:repeat(2,1fr)}
+  .main-header{padding:16px 14px 0}
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- Sidebar (desktop) -->
+  <nav class="sidebar">
+    <div class="sb-brand">
+      <h1>Mobile <b>Tower</b></h1>
+      <div class="ver">v3.2 &middot; Security Scanner</div>
+    </div>
+    <div class="sb-nav">
+      <button class="nav-item active" id="nav-upload" onclick="navTo('upload')">
+        <span class="ni">&#8679;</span> Acquire &amp; Scan
+      </button>
+      <button class="nav-item" id="nav-scans" onclick="navTo('scans')">
+        <span class="ni">&#9776;</span> Scan History
+      </button>
+      <button class="nav-item" id="nav-effort" onclick="navTo('effort')">
+        <span class="ni">&#9998;</span> Effort Estimation
+      </button>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--bdr)">
+        <a href="/admin" class="nav-item" style="text-decoration:none">
+          <span class="ni">&#9881;</span> Admin Panel
+        </a>
+      </div>
+    </div>
+    <div class="sb-footer">
+      <div class="health-pill">
+        <div class="health-dot" id="healthDot"></div>
+        <div class="health-text" id="healthText">loading…</div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main content -->
+  <main class="main">
+    <div class="main-header">
+      <div class="page-title" id="pageTitle">Acquire <span>&amp; Scan</span></div>
+      <div class="sse-badge" id="sseBadge">
+        <span class="sse-dot"></span> SSE Live
+      </div>
+    </div>
+
+    <!-- View: Acquire & Scan -->
+    <div class="view" id="v-upload">
+      <div class="acq-toggle">
+        <button class="active" id="acq-file-btn" onclick="switchAcqMode('file')">Upload APK / Bundle</button>
+        <button id="acq-pkg-btn" onclick="switchAcqMode('package')">Enter Package Name</button>
+      </div>
+
+      <div id="acq-file">
+        <div class="dropzone" id="uz" onclick="document.getElementById('fi').click()">
+          <span class="dz-icon">&#8659;</span>
+          <h3>Drop APK / XAPK / Split APK here</h3>
+          <p>Click to browse &middot; Max 500 MB &middot; .apk .xapk .apks .zip</p>
+          <input type="file" id="fi" accept=".apk,.xapk,.apks,.zip">
+        </div>
+      </div>
+
+      <div id="acq-pkg" class="pkg-area">
+        <h3>Download from Google Play</h3>
+        <p>Downloads via gplaydl &middot; handles XAPK / split APKs &middot; auto-decompiles with JADX</p>
+        <div class="input-row">
+          <input class="txt-input" type="text" id="pkgInput" placeholder="com.example.app" spellcheck="false" autocomplete="off">
+          <button class="btn btn-primary" id="pkgBtn" onclick="acquirePackage()">Acquire</button>
+        </div>
+      </div>
+
+      <div class="prog-wrap" id="up">
+        <div class="prog-bar"><div class="prog-fill" id="ubf"></div></div>
+        <div class="prog-status" id="us"></div>
+      </div>
+
+      <!-- Workflow panel (shown after upload/acquire) -->
+      <div class="wf-panel" id="wp" style="margin-top:20px">
+        <div class="wf-panel-header">
+          <div class="wf-panel-name" id="wfA">—</div>
+          <div class="btn-actions">
+            <button class="btn btn-primary btn-sm" id="bAll" onclick="trigAll()">Scan All</button>
+            <button class="btn btn-cyan btn-sm" id="bEffort" onclick="trigEffort()">Estimate Effort</button>
+            <button class="btn btn-green btn-sm" onclick="completeScan()">Complete</button>
+            <button class="btn btn-red btn-sm" onclick="cancelScan()">Cancel</button>
+          </div>
+        </div>
+        <div class="effort-running" id="effortStatus">
+          <div class="ee-spinner"></div>
+          <span id="effortStatusText">Running effort estimation…</span>
+        </div>
+        <div class="wf-list" id="wl"></div>
+      </div>
+    </div>
+
+    <!-- View: Scan History -->
+    <div class="view view-hidden" id="v-scans">
+      <div class="scan-list" id="sL"></div>
+      <div class="empty" id="sE" style="display:none">
+        <span class="empty-icon">&#128269;</span>
+        <h3>No scans yet</h3>
+        <p>Upload an APK or enter a package name to get started</p>
+      </div>
+    </div>
+
+    <!-- View: Effort Estimation -->
+    <div class="view view-hidden" id="v-effort">
+      <div id="ee-main">
+        <h3 style="font-family:var(--head);font-size:16px;margin-bottom:4px">Standalone Effort Estimation</h3>
+        <p style="color:var(--t3);font-size:12px;margin-bottom:18px">Enter a package name to download, detect framework, and extract all endpoints.</p>
+        <div class="ee-input-row">
+          <input class="txt-input" type="text" id="eeInput" placeholder="com.example.app" spellcheck="false" autocomplete="off">
+          <button class="btn btn-primary" id="eeBtn" onclick="runEffort()">Estimate</button>
+        </div>
+        <div id="eeStatus" style="display:none;margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--bg2);border:1px solid var(--bdr);border-radius:var(--r)">
+            <div class="ee-spinner"></div>
+            <span style="font-size:12px;color:var(--t2);font-family:var(--mono)" id="eeStatusText">Downloading &amp; analyzing…</span>
+          </div>
+        </div>
+        <div id="eeHistory" style="display:none;margin-top:22px">
+          <h4 style="font-family:var(--head);font-size:13px;color:var(--t2);margin-bottom:10px">Recent Estimations</h4>
+          <div id="eeHistList" class="ee-hist-grid"></div>
+        </div>
+      </div>
+      <div id="ee-detail" style="display:none">
+        <button class="det-back" onclick="closeEEDetail()">&#8592; Back to estimations</button>
+        <div id="eeDetailContent"></div>
+      </div>
+    </div>
+
+    <!-- Detail view (overlays other views) -->
+    <div class="view det-hidden" id="det">
+      <button class="det-back" onclick="closeDet()">&#8592; Back to scans</button>
+      <div class="det-header">
+        <div>
+          <div class="det-title" id="dT"></div>
+          <div class="det-meta" id="dM"></div>
+        </div>
+        <div class="btn-actions">
+          <div id="dB"></div>
+          <button class="btn btn-cyan btn-sm" id="dEffort" onclick="trigEffortDet()">Estimate Effort</button>
+          <button class="btn btn-green btn-sm" id="dComp" style="display:none" onclick="completeScanDet()">Complete</button>
+          <button class="btn btn-red btn-sm" id="dCanc" style="display:none" onclick="cancelScanDet()">Cancel</button>
+        </div>
+      </div>
+      <div class="det-tabs">
+        <button class="det-tab active" onclick="switchDetTab('workflows')" id="tab-workflows">Workflows</button>
+        <button class="det-tab" onclick="switchDetTab('reports')" id="tab-reports">Reports</button>
+        <button class="det-tab" onclick="switchDetTab('findings')" id="tab-findings">Findings</button>
+      </div>
+
+      <div id="view-workflows"><div class="wf-list" id="dW"></div></div>
+
+      <div id="view-reports" style="display:none">
+        <div class="card">
+          <div class="card-header"><h3>Available Reports</h3></div>
+          <div class="card-body" id="dL"></div>
+        </div>
+      </div>
+
+      <div id="view-findings" style="display:none">
+        <div class="card">
+          <div class="findings-toolbar" id="sevToolbar"></div>
+          <div class="sev-counts" id="sS"></div>
+          <div style="padding:0 16px 16px;max-height:66vh;overflow-y:auto" id="rB"></div>
+          <div style="padding:0 16px 10px">
+            <button class="raw-toggle" onclick="document.getElementById('jr').classList.toggle('open')">{ } RAW JSON</button>
+            <div class="raw-block" id="jr">
+              <div class="code-block" id="jC" style="max-height:55vh;overflow:auto"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Mobile bottom nav -->
+<nav class="bottom-nav">
+  <div class="bottom-nav-inner">
+    <button class="bottom-nav-btn active" id="bnav-upload" onclick="navTo('upload')">
+      <span class="bni">&#8679;</span> Acquire
+    </button>
+    <button class="bottom-nav-btn" id="bnav-scans" onclick="navTo('scans')">
+      <span class="bni">&#9776;</span> History
+    </button>
+    <button class="bottom-nav-btn" id="bnav-effort" onclick="navTo('effort')">
+      <span class="bni">&#9998;</span> Effort
+    </button>
+  </div>
+</nav>
+
+<!-- Toast container -->
+<div class="toast-container" id="tc"></div>
+
+<script>
+let cur=null,cD=null,up=null,sse=null,sseReconnDelay=2000;
+const WF=[['secret_scan','secret-scan','Secret Scanning'],['framework_based','framework-based','Framework Detection'],['mobsf_scan','mobsf-trigger','MobSF Analysis'],['component_analysis','component-analysis','Component Analysis'],['rasp_ssl','rasp-trigger','RASP + SSL Pinning'],['deeplink_scan','deeplink-analysis','Deeplink Analysis']];
+let eeServerHistory=[],eeCurrentView='domain',eeCurrentData=null;
+let _activeFilter='all',_allFindings=[],_allFindingsRaw={};
+const _toasts=[];
+
+/* ── Toast ── */
+function toast(m,t='info'){
+  if(_toasts.length>=3){const old=_toasts.shift();old.el.classList.add('leaving');setTimeout(()=>old.el.remove(),260);}
+  const e=document.createElement('div');
+  const icons={success:'✓',error:'✕',info:'ℹ'};
+  e.className='toast toast-'+(t==='success'?'ok':t==='error'?'err':'info');
+  e.innerHTML='<span class="toast-icon">'+icons[t||'info']+'</span><span>'+esc(String(m))+'</span>';
+  document.getElementById('tc').appendChild(e);
+  const entry={el:e};_toasts.push(entry);
+  setTimeout(()=>{e.classList.add('leaving');setTimeout(()=>{e.remove();const i=_toasts.indexOf(entry);if(i>-1)_toasts.splice(i,1);},260);},4000);
+}
+
+/* ── Button loading helper ── */
+function setBtnLoading(btn,loading,txt){
+  if(!btn)return;
+  if(loading){btn._orig=btn.innerHTML;btn._od=btn.disabled;btn.disabled=true;btn.innerHTML='<span class="spinner"></span>'+(txt||'');}
+  else{btn.disabled=btn._od||false;btn.innerHTML=btn._orig||btn.innerHTML;}
+}
+
+/* ── Navigation ── */
+function navTo(v){
+  ['v-upload','v-scans','v-effort'].forEach(i=>{const el=document.getElementById(i);if(el)el.className='view view-hidden';});
+  const det=document.getElementById('det');if(det)det.className='view det-hidden';
+  const el=document.getElementById('v-'+v);if(el)el.className='view';
+  document.querySelectorAll('.nav-item').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.bottom-nav-btn').forEach(t=>t.classList.remove('active'));
+  const ni=document.getElementById('nav-'+v);if(ni)ni.classList.add('active');
+  const bi=document.getElementById('bnav-'+v);if(bi)bi.classList.add('active');
+  const titles={upload:'Acquire & Scan',scans:'Scan History',effort:'Effort Estimation'};
+  const pt=document.getElementById('pageTitle');
+  if(pt&&titles[v]){const p=titles[v].split('&');pt.innerHTML=p[0]+(p[1]?'<span>&amp;'+p[1]+'</span>':'');}
+  if(v==='scans')loadScans();
+  if(v==='effort'){document.getElementById('ee-main').style.display='block';document.getElementById('ee-detail').style.display='none';loadEEHistory();}
+}
+
+/* ── Health ── */
+async function loadHealth(){
+  try{
+    const r=await fetch('/health');
+    const d=await r.json();
+    document.getElementById('healthText').textContent=d.active_scans+' active / '+d.total_scans+' total';
+    document.getElementById('healthDot').className='health-dot';
+  }catch{
+    document.getElementById('healthText').textContent='offline';
+    document.getElementById('healthDot').className='health-dot offline';
+  }
+}
+
+/* ── Acquire toggle ── */
+function switchAcqMode(mode){
+  document.getElementById('acq-file-btn').classList.toggle('active',mode==='file');
+  document.getElementById('acq-pkg-btn').classList.toggle('active',mode==='package');
+  document.getElementById('acq-file').style.display=mode==='file'?'block':'none';
+  document.getElementById('acq-pkg').style.display=mode==='package'?'block':'none';
+  if(mode==='package')document.getElementById('pkgInput').focus();
+}
+document.getElementById('pkgInput').addEventListener('keydown',e=>{if(e.key==='Enter')acquirePackage();});
+
+function bundleLabel(bt){if(bt==='xapk')return' (XAPK)';if(bt==='split_apk')return' (Split APK)';return'';}
+function bundleBadgeHtml(bt){if(!bt||bt==='apk')return'';return'<span class="src-badge src-bundle">'+(bt==='xapk'?'XAPK':'SPLIT')+'</span> ';}
+
+/* ── Package acquire (with exponential backoff) ── */
+async function acquirePackage(){
+  const pkg=document.getElementById('pkgInput').value.trim();
+  if(!pkg){toast('Enter a package name','error');return;}
+  if(!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(pkg)){toast('Invalid package name format','error');return;}
+  const btn=document.getElementById('pkgBtn'),b=document.getElementById('ubf'),s=document.getElementById('us');
+  const p=document.getElementById('up');setBtnLoading(btn,true);p.classList.add('show');
+  b.style.width='10%';b.style.background='var(--acc)';s.textContent='Submitting '+pkg+'…';
+  try{
+    const r=await fetch('/acquire',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({package_name:pkg})});
+    const d=await r.json();
+    if(!r.ok){b.style.width='100%';b.style.background='var(--red)';s.textContent='Error: '+(d.error||'Failed');toast(d.error||'Failed','error');setBtnLoading(btn,false);return;}
+    const aid=d.acquire_id;b.style.width='20%';s.textContent='Downloading '+pkg+'…';
+    const stepProgress={downloading:30,extracting:55,decompiling:75,creating_scan:90,done:100,failed:100};
+    const stepLabels={downloading:'Downloading…',extracting:'Extracting bundle…',decompiling:'JADX decompiling…',creating_scan:'Creating scan…',done:'Done!',failed:'Failed'};
+    let delay=2000,failures=0;
+    const poll=async()=>{
+      try{
+        const sr=await fetch('/api/acquire/'+aid+'/status');
+        const job=await sr.json();
+        failures=0;delay=2000;
+        b.style.width=(stepProgress[job.step]||20)+'%';
+        s.textContent=stepLabels[job.step]||'Processing…';
+        if(job.status==='completed'&&job.result){
+          b.style.width='100%';b.style.background='var(--grn)';
+          const res=job.result;s.textContent='Acquired — '+res.scan_id+bundleLabel(res.bundle_type);
+          toast('Package acquired'+bundleLabel(res.bundle_type),'success');
+          up={scan_id:res.scan_id,apk_path:res.apk_path,apk_name:res.apk_name,decompiled_path:res.decompiled_path};
+          showWP(up);connectSSE(res.scan_id);loadHealth();setBtnLoading(btn,false);return;
+        }else if(job.status==='error'){
+          b.style.width='100%';b.style.background='var(--red)';s.textContent='Error: '+(job.error||'Unknown error');
+          toast(job.error||'Acquisition failed','error');setBtnLoading(btn,false);return;
+        }
+      }catch{failures++;delay=Math.min(delay*1.5,15000);}
+      if(failures<5)setTimeout(poll,delay);else{toast('Lost connection — check server','error');setBtnLoading(btn,false);}
+    };
+    setTimeout(poll,2000);
+  }catch(e){b.style.width='100%';b.style.background='var(--red)';s.textContent='Network error';toast('Acquire failed','error');setBtnLoading(btn,false);}
+}
+
+/* ── File upload ── */
+const uz=document.getElementById('uz'),fi=document.getElementById('fi');
+['dragover','dragenter'].forEach(e=>uz.addEventListener(e,ev=>{ev.preventDefault();uz.classList.add('over')}));
+['dragleave','drop'].forEach(e=>uz.addEventListener(e,ev=>{ev.preventDefault();uz.classList.remove('over')}));
+uz.addEventListener('drop',ev=>{if(ev.dataTransfer.files[0])doUp(ev.dataTransfer.files[0])});
+fi.addEventListener('change',()=>{if(fi.files[0])doUp(fi.files[0])});
+
+async function doUp(file){
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(!['apk','xapk','apks','zip'].includes(ext)){toast('Supported: .apk .xapk .apks .zip','error');return;}
+  const b=document.getElementById('ubf'),s=document.getElementById('us'),p=document.getElementById('up');
+  p.classList.add('show');b.style.width='10%';b.style.background='var(--acc)';
+  s.textContent='Uploading '+file.name+(ext!=='apk'?' ('+ext.toUpperCase()+')':'')+'…';
+  const fd=new FormData();fd.append('file',file);
+  try{
+    b.style.width='40%';
+    const r=await fetch('/upload',{method:'POST',body:fd}),d=await r.json();
+    if(!r.ok){b.style.width='100%';b.style.background='var(--red)';s.textContent='Error: '+d.error;toast(d.error,'error');return;}
+    b.style.width='100%';b.style.background='var(--grn)';
+    s.textContent='Upload complete — '+d.scan_id+bundleLabel(d.bundle_type);
+    toast('Uploaded'+bundleLabel(d.bundle_type),'success');
+    up={scan_id:d.scan_id,apk_path:d.apk_path,apk_name:file.name,decompiled_path:d.decompiled_path};
+    showWP(up);connectSSE(d.scan_id);loadHealth();
+  }catch(e){b.style.width='100%';b.style.background='var(--red)';s.textContent='Network error';toast('Upload failed: '+e.message,'error');}
+}
+
+/* ── Workflow panel ── */
+function showWP(info){document.getElementById('wp').classList.add('show');document.getElementById('wfA').textContent=info.apk_name;document.getElementById('bAll').disabled=false;document.getElementById('bEffort').disabled=false;refreshWP(info.scan_id);}
+async function refreshWP(scanId){let wfs;try{wfs=(await(await fetch('/api/scans/'+scanId)).json()).workflows;}catch{return;}const el=document.getElementById('wl');el.innerHTML='';const ord=[];Object.entries(wfs).forEach(([i,w])=>{if(!w.parent)ord.push([i,w])});const fl=[];ord.forEach(([i,w])=>{fl.push([i,w,false]);Object.entries(wfs).forEach(([c,cw])=>{if(cw.parent===i)fl.push([c,cw,true])})});fl.forEach(([id,w,ch])=>{const r=document.createElement('div');r.className='wf-row'+(ch?' child':'');const isTop=!ch&&WF.find(x=>x[0]===id);const canRun=isTop&&w.status!=='running';r.innerHTML='<span class="wf-label">'+esc(w.label)+'</span><div class="wf-bar"><div class="wf-bar-fill '+w.status+'" style="width:'+(w.progress||0)+'%"></div></div><span class="badge badge-'+w.status+'">'+w.status+'</span>'+(isTop?'<button class="btn btn-green btn-sm" id="rb-'+id+'" onclick="trigOne(\''+id+'\')"'+(canRun?'':' disabled')+'>Run</button>':'');el.appendChild(r);});}
+
+async function trigOne(id){if(!up){toast('No APK loaded','error');return;}const b=document.getElementById('rb-'+id);setBtnLoading(b,true,'Running…');try{const r=await fetch('/api/trigger/'+up.scan_id+'/'+id,{method:'POST'}),d=await r.json();if(r.ok){toast(id+' triggered','success');refreshWP(up.scan_id);}else{toast(d.error||'Trigger failed','error');setBtnLoading(b,false);}}catch{toast('Network error','error');setBtnLoading(b,false);}}
+async function trigAll(){if(!up)return;setBtnLoading(document.getElementById('bAll'),true,'…');try{const r=await fetch('/api/trigger/'+up.scan_id+'/all',{method:'POST'});if(r.ok){toast('All workflows triggered','success');refreshWP(up.scan_id);}else toast('Trigger failed','error');}catch{toast('Error','error');}setBtnLoading(document.getElementById('bAll'),false);}
+async function trigEffort(){if(!up){toast('No APK loaded','error');return;}const btn=document.getElementById('bEffort'),st=document.getElementById('effortStatus');setBtnLoading(btn,true);st.classList.add('show');document.getElementById('effortStatusText').textContent='Running effort estimation for '+up.apk_name+'…';try{const r=await fetch('/api/scans/'+up.scan_id+'/effort-estimate',{method:'POST'});const d=await r.json();if(!r.ok){st.classList.remove('show');setBtnLoading(btn,false);toast(d.error||'Failed','error');return;}const jobId=d.job_id;let delay=3000;const poll=async()=>{try{const sr=await fetch('/api/effort-estimation/status/'+jobId);const job=await sr.json();if(job.status==='completed'){st.classList.remove('show');setBtnLoading(btn,false);toast('Effort estimation complete','success');navTo('effort');showEEDetail(job);return;}else if(job.status==='error'){st.classList.remove('show');setBtnLoading(btn,false);toast('Effort failed: '+(job.error||'Unknown'),'error');return;}}catch{}setTimeout(poll,Math.min(delay*=1.2,12000));};setTimeout(poll,3000);}catch(e){st.classList.remove('show');setBtnLoading(btn,false);toast('Network error','error');}}
+async function trigEffortDet(){if(!cur){toast('No scan','error');return;}const btn=document.getElementById('dEffort');setBtnLoading(btn,true,'Running…');try{const r=await fetch('/api/scans/'+cur+'/effort-estimate',{method:'POST'});const d=await r.json();if(!r.ok){setBtnLoading(btn,false);toast(d.error||'Failed','error');return;}const jobId=d.job_id;let delay=3000;const poll=async()=>{try{const sr=await fetch('/api/effort-estimation/status/'+jobId);const job=await sr.json();if(job.status==='completed'){setBtnLoading(btn,false);toast('Effort estimation complete','success');navTo('effort');showEEDetail(job);return;}else if(job.status==='error'){setBtnLoading(btn,false);toast('Effort failed: '+(job.error||'Unknown'),'error');return;}}catch{}setTimeout(poll,Math.min(delay*=1.2,12000));};setTimeout(poll,3000);}catch{setBtnLoading(btn,false);toast('Network error','error');}}
+async function completeScan(){if(!up)return;try{const r=await fetch('/api/scans/'+up.scan_id+'/complete',{method:'POST'});if(r.ok){toast('Scan force-completed','success');resetUpload();loadHealth();}else toast('Failed','error');}catch{toast('Error','error');}}
+async function cancelScan(){if(!up)return;try{const r=await fetch('/api/scans/'+up.scan_id+'/cancel',{method:'POST'});if(r.ok){toast('Scan cancelled','success');resetUpload();loadHealth();}else toast('Failed','error');}catch{toast('Error','error');}}
+async function completeScanDet(){if(!cur)return;try{const r=await fetch('/api/scans/'+cur+'/complete',{method:'POST'});if(r.ok){toast('Force-completed','success');openDet(cur);}}catch{}}
+async function cancelScanDet(){if(!cur)return;try{const r=await fetch('/api/scans/'+cur+'/cancel',{method:'POST'});if(r.ok){toast('Cancelled','success');openDet(cur);}}catch{}}
+
+/* ── SSE with reconnect ── */
+function connectSSE(id){
+  if(sse)sse.close();
+  const badge=document.getElementById('sseBadge');badge.classList.add('visible');
+  sse=new EventSource('/api/scans/'+id+'/stream');
+  sse.onopen=()=>{sseReconnDelay=2000;};
+  sse.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.type==='workflow_update'&&up)refreshWP(up.scan_id);if(d.type==='scan_complete'){toast(d.status==='cancelled'?'Scan cancelled':'Scan complete',d.status==='cancelled'?'error':'success');sse.close();badge.classList.remove('visible');loadHealth();resetUpload();}}catch{}};
+  sse.onerror=()=>{sse.close();badge.classList.remove('visible');if(up){sseReconnDelay=Math.min(sseReconnDelay*2,30000);setTimeout(()=>{if(up)connectSSE(up.scan_id);},sseReconnDelay);}};
+}
+
+/* ── Scan history ── */
+async function loadScans(){
+  try{
+    const sc=await(await fetch('/api/scans')).json();
+    const l=document.getElementById('sL'),e=document.getElementById('sE');
+    if(!sc.length){l.innerHTML='';e.style.display='block';return;}
+    e.style.display='none';
+    l.innerHTML=sc.map(s=>{
+      const c=2*Math.PI*15,o=c-(s.progress/100)*c;
+      const srcB=s.source==='package'?'<span class="src-badge src-pkg">PKG</span>':'<span class="src-badge src-file">FILE</span>';
+      const bB=bundleBadgeHtml(s.bundle_type);
+      const pkgInfo=s.package_name?'<span style="font-family:var(--mono);font-size:10px;color:var(--t3)">'+esc(s.package_name)+'</span>':'';
+      const dt=new Date(s.created_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+      return '<div class="scan-item" onclick="openDet(\''+s.scan_id+'\')">'
+        +'<div class="scan-item-prog"><svg width="36" height="36" viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15" stroke="var(--bdr)" stroke-width="3"/><circle class="fg" cx="18" cy="18" r="15" stroke="var(--acc)" stroke-width="3" stroke-dasharray="'+c+'" stroke-dashoffset="'+o+'" stroke-linecap="round"/></svg><div class="scan-prog-num">'+s.progress+'%</div></div>'
+        +'<div class="scan-item-info"><div class="scan-item-name">'+srcB+' '+bB+esc(s.apk_name)+' '+pkgInfo+'</div><div class="scan-item-id">'+s.scan_id+'</div></div>'
+        +'<div class="scan-item-meta"><span class="scan-date">'+dt+'</span><span class="badge badge-'+s.status+'">'+s.status+'</span></div>'
+        +'</div>';
+    }).join('');
+  }catch(e){toast('Failed to load scans: '+e.message,'error');}
+}
+
+/* ── Effort estimation ── */
+document.getElementById('eeInput').addEventListener('keydown',e=>{if(e.key==='Enter')runEffort();});
+function showEEDetail(jobData){eeCurrentData={data:jobData.result||jobData,job:jobData};document.getElementById('ee-main').style.display='none';document.getElementById('ee-detail').style.display='block';renderEffortResult(eeCurrentData);}
+function closeEEDetail(){document.getElementById('ee-detail').style.display='none';document.getElementById('ee-main').style.display='block';loadEEHistory();}
+async function runEffort(){const pkg=document.getElementById('eeInput').value.trim();if(!pkg){toast('Enter a package name','error');return;}if(!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(pkg)){toast('Invalid package name','error');return;}const btn=document.getElementById('eeBtn'),status=document.getElementById('eeStatus');setBtnLoading(btn,true,'Running…');status.style.display='block';document.getElementById('eeStatusText').textContent='Submitting '+pkg+'…';try{const r=await fetch('/api/effort-estimation/async',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({package_name:pkg})});const d=await r.json();if(!r.ok){status.style.display='none';setBtnLoading(btn,false);toast(d.error||'Failed','error');return;}const jobId=d.job_id;document.getElementById('eeStatusText').textContent='Downloading & analyzing '+pkg+'…';let delay=3000;const poll=async()=>{try{const sr=await fetch('/api/effort-estimation/status/'+jobId);const job=await sr.json();if(job.status==='completed'){status.style.display='none';setBtnLoading(btn,false);showEEDetail(job);loadEEHistory();return;}else if(job.status==='error'){status.style.display='none';setBtnLoading(btn,false);toast('Failed: '+(job.error||'Unknown'),'error');loadEEHistory();return;}}catch{}setTimeout(poll,Math.min(delay*=1.2,15000));};setTimeout(poll,3000);}catch(e){status.style.display='none';setBtnLoading(btn,false);toast('Network error','error');}}
+
+function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=String(s);return d.innerHTML;}
+function extractDomain(url){try{if(url.startsWith('/'))return'(relative paths)';const m=url.match(/^https?:\/\/([^\/\?#]+)/i);return m?m[1]:'(other)';}catch{return'(other)';}}
+function classifyUrl(url,apiUrls,cdnUrls){if(apiUrls.includes(url))return'api';if(cdnUrls.includes(url))return'cdn';return'other';}
+function copyText(text){navigator.clipboard.writeText(text).then(()=>toast('Copied','success')).catch(()=>{});}
+
+function renderEffortResult(cached){const el=document.getElementById('eeDetailContent');const data=cached.data,d=cached.job;const allEps=data.all_endpoints||[],apiEps=data.api_endpoints||[],cdnUrls=data.cdn_urls||[],otherUrls=data.other_urls||[];const fw=data.framework||'unknown',fwRaw=data.framework_raw||fw,conf=data.confidence||0,pkgName=data.package_name||d.package_name||'';const domainMap={};allEps.forEach(ep=>{const domain=extractDomain(ep);if(!domainMap[domain])domainMap[domain]=[];domainMap[domain].push(ep);});const domains=Object.entries(domainMap).sort((a,b)=>b[1].length-a[1].length);let html='<div class="ee-result-header"><span class="ee-pkg-name">'+esc(pkgName)+'</span><span class="ee-fw-badge">'+esc(fwRaw)+'</span>';if(conf)html+='<span class="ee-conf-badge">'+conf+'% confidence</span>';if(d.started_at)html+='<span class="ee-conf-badge">'+new Date(d.started_at).toLocaleString()+'</span>';if(d.scan_id)html+='<span class="src-badge src-pkg" style="cursor:pointer" onclick="navTo(\'scans\');setTimeout(()=>openDet(\''+esc(d.scan_id)+'\'),200)">from scan</span>';html+='<div style="flex:1"></div><button class="btn btn-sm" onclick="copyAllEndpoints()">Copy All</button><button class="raw-toggle" style="margin-left:8px" onclick="document.getElementById(\'eeRaw\').classList.toggle(\'open\')">{ } JSON</button></div>';html+='<div class="ee-stats"><div class="ee-stat" data-t="total"><div class="ee-stat-num">'+allEps.length+'</div><div class="ee-stat-lbl">Total Endpoints</div></div><div class="ee-stat" data-t="api"><div class="ee-stat-num">'+apiEps.length+'</div><div class="ee-stat-lbl">API Endpoints</div></div><div class="ee-stat" data-t="cdn"><div class="ee-stat-num">'+cdnUrls.length+'</div><div class="ee-stat-lbl">CDN / Assets</div></div><div class="ee-stat" data-t="other"><div class="ee-stat-num">'+otherUrls.length+'</div><div class="ee-stat-lbl">Other URLs</div></div></div>';if(domains.length>1){const topD=domains.slice(0,8),maxC=topD[0][1].length;html+='<div style="margin-bottom:18px;background:var(--bg2);border:1px solid var(--bdr);border-radius:var(--r);padding:13px 15px"><div style="font-size:10px;color:var(--t3);text-transform:uppercase;font-family:var(--mono);letter-spacing:.5px;margin-bottom:10px">Top Domains ('+domains.length+' total)</div>';topD.forEach(([domain,eps])=>{const pct=Math.max(2,Math.round((eps.length/maxC)*100)),isApi=eps.some(u=>apiEps.includes(u)),bc=isApi?'var(--grn)':'var(--acc)';html+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:5px"><span style="font-family:var(--mono);font-size:11px;color:var(--t2);width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0" title="'+esc(domain)+'">'+esc(domain)+'</span><div style="flex:1;height:5px;background:var(--bdr);border-radius:3px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+bc+';border-radius:3px"></div></div><span style="font-family:var(--mono);font-size:11px;color:var(--t1);width:28px;text-align:right">'+eps.length+'</span></div>';});if(domains.length>8)html+='<div style="font-size:10px;color:var(--t3);margin-top:4px;font-family:var(--mono)">+ '+(domains.length-8)+' more domains</div>';html+='</div>';}html+='<div class="ee-toolbar"><input class="ee-search" type="text" placeholder="Filter endpoints…" oninput="filterEE(this.value)" id="eeFilterInput"><div style="display:flex;gap:6px;align-items:center"><div class="ee-view-toggle"><button class="'+(eeCurrentView==='domain'?'active':'')+'" onclick="switchEEView(\'domain\')">By Domain</button><button class="'+(eeCurrentView==='flat'?'active':'')+'" onclick="switchEEView(\'flat\')">Flat List</button></div></div></div>';html+='<div class="ee-wrap"><div class="ee-body" id="eeEndpointsBody">';if(allEps.length===0)html+='<div class="empty" style="padding:32px"><p>No endpoints found.</p></div>';else if(eeCurrentView==='domain')html+=renderDomainView(domains,apiEps,cdnUrls);else html+=renderFlatView(allEps,apiEps,cdnUrls);html+='</div></div>';html+='<div class="raw-block" id="eeRaw"><div class="code-block" style="max-height:38vh;overflow:auto;margin-top:8px"><button class="code-copy" onclick="copyText(JSON.stringify(eeCurrentData.data,null,2))">copy</button>'+esc(JSON.stringify(data,null,2))+'</div></div>';el.innerHTML=html;}
+function renderDomainView(domains,apiEps,cdnUrls){let h='';domains.forEach(([domain,eps],di)=>{const hasApi=eps.some(u=>apiEps.includes(u)),hasCdn=eps.some(u=>cdnUrls.includes(u)),isOpen=di<3;h+='<div class="ee-domain-group" data-domain="'+esc(domain.toLowerCase())+'"><div class="ee-domain-head" onclick="togDomain(this)"><span class="ee-domain-arrow'+(isOpen?' open':'')+'">&#9654;</span><span class="ee-domain-name">'+esc(domain)+'</span><span class="ee-domain-tags">';if(hasApi)h+='<span class="ee-tag ee-tag-api">API</span>';if(hasCdn)h+='<span class="ee-tag ee-tag-cdn">CDN</span>';h+='</span><span class="ee-domain-count">'+eps.length+'</span></div><div class="ee-domain-body'+(isOpen?' open':'')+'">';eps.forEach(ep=>{const type=classifyUrl(ep,apiEps,cdnUrls),tag=type==='api'?'<span class="ee-tag ee-tag-api">API</span>':type==='cdn'?'<span class="ee-tag ee-tag-cdn">CDN</span>':'';let disp=ep;try{if(!ep.startsWith('/')){const u=new URL(ep);disp=u.pathname+u.search+u.hash||'/';}}catch{}h+='<div class="ee-ep" data-url="'+esc(ep.toLowerCase())+'">'+tag+'<span class="ee-url-path" title="'+esc(ep)+'">'+esc(disp)+'</span><button class="ee-copy-btn" onclick="event.stopPropagation();copyText(\''+esc(ep).replace(/'/g,"\\'")+'\')">&#10697;</button></div>';});h+='</div></div>';});return h;}
+function renderFlatView(allEps,apiEps,cdnUrls){let h='';allEps.forEach(ep=>{const type=classifyUrl(ep,apiEps,cdnUrls),tag=type==='api'?'<span class="ee-tag ee-tag-api">API</span>':type==='cdn'?'<span class="ee-tag ee-tag-cdn">CDN</span>':'<span class="ee-tag ee-tag-other">URL</span>';h+='<div class="ee-flat-ep" data-url="'+esc(ep.toLowerCase())+'">'+tag+'<span class="ee-url-text">'+esc(ep)+'</span><button class="ee-copy-btn" onclick="event.stopPropagation();copyText(\''+esc(ep).replace(/'/g,"\\'")+'\')">&#10697;</button></div>';});return h;}
+function togDomain(h){h.querySelector('.ee-domain-arrow').classList.toggle('open');h.nextElementSibling.classList.toggle('open');}
+function switchEEView(v){eeCurrentView=v;if(eeCurrentData)renderEffortResult(eeCurrentData);}
+function filterEE(q){q=q.toLowerCase();if(eeCurrentView==='domain'){document.querySelectorAll('#eeEndpointsBody .ee-domain-group').forEach(grp=>{const dm=grp.dataset.domain.includes(q);const eps=grp.querySelectorAll('.ee-ep');let any=dm;eps.forEach(ep=>{const m=dm||ep.dataset.url.includes(q);ep.style.display=m?'':'none';if(m)any=true;});grp.style.display=any?'':'none';if(any&&q.length>0){grp.querySelector('.ee-domain-arrow').classList.add('open');grp.querySelector('.ee-domain-body').classList.add('open');}});}else{document.querySelectorAll('#eeEndpointsBody .ee-flat-ep').forEach(el=>{el.style.display=el.dataset.url.includes(q)?'':'none';});}}
+function copyAllEndpoints(){if(!eeCurrentData)return;copyText((eeCurrentData.data.all_endpoints||[]).join('\n'));}
+async function loadEEHistory(){
+  const hist=document.getElementById('eeHistory'),list=document.getElementById('eeHistList');
+  if(!hist||!list)return;
+  try{
+    const r=await fetch('/api/effort-estimations');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    eeServerHistory=await r.json();
+  }catch(e){
+    console.error('loadEEHistory fetch failed:',e);
+    eeServerHistory=[];
+  }
+  if(!eeServerHistory.length){hist.style.display='none';return;}
+  hist.style.display='block';
+  try{
+    list.innerHTML=eeServerHistory.map(h=>{
+      const sc=h.status==='error'?'badge-error':h.status==='running'?'badge-running':'badge-completed';
+      const ep=h.endpoint_count||0,apiCnt=h.api_endpoint_count||0;
+      const fw=h.framework||'—';
+      const dt=h.started_at?new Date(h.started_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+      const sl=h.scan_id?'<span class="src-badge src-pkg" style="font-size:8px">scan</span>':'';
+      const dn=h.package_name||h.apk_name||'—';
+      const jid=esc(h.job_id||'');
+      return'<div class="ee-hist-card" onclick="loadEEHistItem(\''+jid+'\')">'
+        +'<div class="ee-hist-card-top"><span class="ee-hist-pkg">'+esc(dn)+'</span>'
+        +'<button class="ee-hist-del" onclick="event.stopPropagation();deleteEEHist(\''+jid+'\')" title="Delete">&#10005;</button></div>'
+        +'<div class="ee-hist-meta"><span class="badge '+sc+'">'+esc(h.status||'')+'</span>'
+        +'<span class="ee-fw-badge" style="font-size:10px;padding:2px 7px">'+esc(fw)+'</span>'+sl
+        +'<span class="ee-hist-date">'+esc(dt)+'</span></div>'
+        +'<div class="ee-hist-nums">'
+        +'<div class="ee-hist-num"><span class="ee-hist-num-val" style="color:var(--acc)">'+ep+'</span><span class="ee-hist-num-lbl">endpoints</span></div>'
+        +'<div class="ee-hist-num"><span class="ee-hist-num-val" style="color:var(--grn)">'+apiCnt+'</span><span class="ee-hist-num-lbl">api</span></div>'
+        +'<div class="ee-hist-num"><span class="ee-hist-num-val" style="color:var(--org)">'+Math.max(0,ep-apiCnt)+'</span><span class="ee-hist-num-lbl">other</span></div>'
+        +'</div></div>';
+    }).join('');
+  }catch(e){
+    console.error('loadEEHistory render failed:',e);
+    list.innerHTML='<div class="empty"><h3>Failed to render history</h3><p>'+esc(e.message)+'</p></div>';
+  }
+}
+async function loadEEHistItem(jobId){try{const r=await fetch('/api/effort-estimations/'+jobId);if(!r.ok)throw 0;const job=await r.json();if(job.status==='running'){toast('Job still running…','info');return;}if(job.result)showEEDetail(job);else if(job.error)toast('Job failed: '+job.error,'error');}catch{toast('Failed to load job','error');}}
+async function deleteEEHist(jobId){try{await fetch('/api/effort-estimations/'+jobId,{method:'DELETE'});toast('Deleted','success');loadEEHistory();}catch{toast('Failed to delete','error');}}
+
+/* ── Reports ── */
+// Reports are generated automatically by the server when each workflow completes.
+// Here we only surface what exists: a "View Report" link if the HTML is ready,
+// otherwise the raw JSON. No manual "Generate" step.
+async function loadReports(sid){
+  const rl=document.getElementById('dL');if(!rl)return;
+  rl.innerHTML='<div style="color:var(--t3);font-size:12px;font-family:var(--mono);padding:4px 0">Checking reports…</div>';
+  if(!cD||!cD.workflows)return;
+  const wfEntries=Object.entries(cD.workflows).filter(([_,wf])=>!wf.parent&&wf.status==='completed');
+  // Fire all HEAD requests in parallel (per-workflow reports + consolidated)
+  const [checks,consolidated]=await Promise.all([
+    Promise.all(wfEntries.map(async([wid])=>{
+      try{const r=await fetch('/api/scans/'+sid+'/report/'+wid,{method:'HEAD'});return{wid,exists:r.ok};}
+      catch{return{wid,exists:false};}
+    })),
+    (async()=>{try{const r=await fetch('/api/scans/'+sid+'/report/consolidated',{method:'HEAD'});return r.ok;}catch{return false;}})()
+  ]);
+  rl.innerHTML='';
+  if(!checks.length){rl.innerHTML='<div style="color:var(--t3);font-size:12px">No completed workflows yet</div>';return;}
+  const addRow=(label,viewHref,jsonHref)=>{
+    const row=document.createElement('div');row.className='report-row';
+    const nm=document.createElement('div');nm.className='report-name';nm.textContent=label;row.appendChild(nm);
+    const actions=document.createElement('div');actions.className='report-actions';
+    if(viewHref){
+      const a=document.createElement('a');a.className='btn btn-green btn-sm';a.style.textDecoration='none';
+      a.href=viewHref;a.target='_blank';a.textContent='View Report';actions.appendChild(a);
+    }
+    if(jsonHref){
+      const j=document.createElement('a');j.className='btn btn-sm';j.style.textDecoration='none';
+      j.href=jsonHref;j.target='_blank';j.textContent='JSON';actions.appendChild(j);
+    }
+    row.appendChild(actions);rl.appendChild(row);
+  };
+  if(consolidated)addRow('Consolidated Report','/api/scans/'+sid+'/report/consolidated',null);
+  checks.forEach(({wid,exists})=>{
+    addRow(wid.replace(/_/g,' '),exists?'/api/scans/'+sid+'/report/'+wid:null,'/api/scans/'+sid+'/results/'+wid);
+  });
+}
+
+/* ── Detail view ── */
+async function openDet(id){
+  cur=id;
+  ['v-upload','v-scans','v-effort'].forEach(i=>{const el=document.getElementById(i);if(el)el.className='view view-hidden';});
+  document.querySelectorAll('.nav-item').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.bottom-nav-btn').forEach(t=>t.classList.remove('active'));
+  const det=document.getElementById('det');det.className='view';
+  try{
+    cD=await(await fetch('/api/scans/'+id)).json();
+    const srcB=cD.source==='package'?'<span class="src-badge src-pkg">PKG</span>':'<span class="src-badge src-file">FILE</span>';
+    const bB=cD.bundle_type&&cD.bundle_type!=='apk'?'<span class="src-badge src-bundle">'+(cD.bundle_type==='xapk'?'XAPK':'SPLIT')+'</span>':'';
+    document.getElementById('dT').innerHTML=srcB+' '+bB+' '+esc(cD.apk_name)+(cD.package_name?' <span style="font-size:13px;color:var(--t3);font-weight:400">'+esc(cD.package_name)+'</span>':'');
+    document.getElementById('dM').textContent=id+' · '+new Date(cD.created_at).toLocaleString();
+    document.getElementById('dB').innerHTML='<span class="badge badge-'+cD.status+'">'+cD.status+'</span>';
+    const isActive=['running','ready'].includes(cD.status);
+    document.getElementById('dComp').style.display=isActive?'':'none';
+    document.getElementById('dCanc').style.display=isActive?'':'none';
+    const wl=document.getElementById('dW');wl.innerHTML='';
+    const ord=[];Object.entries(cD.workflows).forEach(([i,w])=>{if(!w.parent)ord.push([i,w])});
+    const fl=[];ord.forEach(([i,w])=>{fl.push([i,w,false]);Object.entries(cD.workflows).forEach(([c,cw])=>{if(cw.parent===i)fl.push([c,cw,true])})});
+    fl.forEach(([wid,w,ch])=>{
+      const r=document.createElement('div');r.className='wf-row'+(ch?' child':'');r.style.cursor='pointer';
+      const msg=w.message?'<span class="wf-msg">'+esc(w.message.slice(0,60))+'</span>':'';
+      r.innerHTML='<span class="wf-label">'+esc(w.label)+'</span>'+msg+'<div class="wf-bar"><div class="wf-bar-fill '+w.status+'" style="width:'+(w.progress||0)+'%"></div></div><span class="badge badge-'+w.status+'">'+w.status+'</span>';
+      r.onclick=()=>loadWR(id,wid);wl.appendChild(r);
+    });
+    switchDetTab('workflows');
+    loadReports(id);await loadAll(id);
+  }catch(e){toast('Failed to load scan: '+e.message,'error');}
+}
+function closeDet(){document.getElementById('det').className='view det-hidden';navTo('scans');cur=null;}
+function switchDetTab(tab){
+  ['workflows','reports','findings'].forEach(t=>{
+    const btn=document.getElementById('tab-'+t);if(btn)btn.classList.toggle('active',t===tab);
+    const view=document.getElementById('view-'+t);if(view)view.style.display=t===tab?'block':'none';
+  });
+}
+
+/* ── Findings ── */
+async function loadAll(id){
+  try{
+    const res=await(await fetch('/api/scans/'+id+'/results')).json();
+    let comp=[];
+    try{const c=await(await fetch('/api/scans/'+id+'/components')).json();if(c.all_findings)comp=c.all_findings;}catch{}
+    let all=[...comp];
+    Object.entries(res).forEach(([w,r])=>{extractFindings(r).forEach(f=>{if(f&&typeof f==='object'&&f.severity)all.push(f)});});
+    const seen=new Set();all=all.filter(f=>{const k=f.vuln_id||f.title||JSON.stringify(f).slice(0,100);if(seen.has(k))return false;seen.add(k);return true;});
+    _allFindings=all;_allFindingsRaw=res;
+    renderF(all,res);
+  }catch(e){console.error(e);}
+}
+function extractFindings(obj){if(!obj||typeof obj!=='object')return[];if(Array.isArray(obj))return obj;if(Array.isArray(obj.findings))return obj.findings;if(obj.data){if(Array.isArray(obj.data))return obj.data;if(typeof obj.data==='object'&&Array.isArray(obj.data.findings))return obj.data.findings;if(typeof obj.data==='object'){for(const k of Object.keys(obj.data)){if(Array.isArray(obj.data[k])&&obj.data[k].length&&obj.data[k][0]?.severity)return obj.data[k];}}}return[];}
+async function loadWR(sid,wid){document.getElementById('rT')&&(document.getElementById('rT').textContent=wid.replace(/_/g,' '));switchDetTab('findings');try{if(wid==='component_analysis'){try{const cr=await fetch('/api/scans/'+sid+'/components');if(cr.ok){const cd=await cr.json();if(cd.all_findings&&cd.all_findings.length>0){_allFindings=cd.all_findings;_allFindingsRaw={component_analysis:cd};renderF(cd.all_findings,{component_analysis:cd});return;}}}catch{}let ac=[];for(const ct of['activity','service','receiver','provider']){try{const cr=await fetch('/api/scans/'+sid+'/results/'+ct);if(cr.ok)ac.push(...extractFindings(await cr.json()));}catch{}}if(ac.length>0){_allFindings=ac;renderF(ac,{component_analysis:{combined:true}});return;}document.getElementById('rB').innerHTML='<div class="empty"><span class="empty-icon">&#128203;</span><h3>No component findings yet</h3></div>';return;}const r=await fetch('/api/scans/'+sid+'/results/'+wid);if(!r.ok){document.getElementById('rB').innerHTML='<div class="empty"><span class="empty-icon">&#128203;</span><h3>No results yet</h3><p>Run this workflow to see results</p></div>';return;}const res=await r.json();if(wid==='rasp_ssl'){renderRaspSsl(res);return;}let f=extractFindings(res);if(!f.length)f=extractFindings(res.data);if(!f.length&&res.data&&typeof res.data==='object')f=[res.data];_allFindings=f;_allFindingsRaw={[wid]:res};renderF(f,{[wid]:res});}catch{document.getElementById('rB').innerHTML='<div class="empty"><h3>Error loading results</h3></div>';}}
+
+function renderF(findings,raw,filter){
+  _activeFilter=filter||'all';
+  findings=(findings||[]).filter(f=>f&&typeof f==='object'&&(f.severity||f.title||f.vuln_id));
+  const cnt={CRITICAL:0,HIGH:0,MEDIUM:0,LOW:0,INFO:0};
+  findings.forEach(f=>{const s=(f.severity||'').toUpperCase();if(cnt[s]!==undefined)cnt[s]++;});
+  const sevOrder={CRITICAL:0,HIGH:1,MEDIUM:2,LOW:3,INFO:4,UNKNOWN:5};
+  findings.sort((a,b)=>(sevOrder[(a.severity||'').toUpperCase()]||5)-(sevOrder[(b.severity||'').toUpperCase()]||5));
+
+  const toolbar=document.getElementById('sevToolbar');
+  if(toolbar){
+    const total=findings.length;
+    toolbar.innerHTML='<div class="sev-filter"><button class="sev-btn active-all" onclick="filterBySev(\'all\')">All ('+total+')</button>'
+      +Object.entries(cnt).filter(([,c])=>c>0).map(([s,c])=>'<button class="sev-btn '+(filter===s?'active-'+s:'')+'" onclick="filterBySev(\''+s+'\')">'+s+' ('+c+')</button>').join('')
+      +'</div>';
+  }
+
+  const ss=document.getElementById('sS');
+  if(ss){ss.innerHTML=Object.entries(cnt).filter(([,c])=>c>0).map(([s,c])=>'<div class="sev-count"><span class="sev-dot sev-dot-'+s+'"></span><span>'+c+'</span></div>').join('');}
+
+  const body=document.getElementById('rB');
+  if(!findings.length){body.innerHTML='<div class="empty"><span class="empty-icon">&#10003;</span><h3>No findings</h3><p>All clear or workflow not run yet</p></div>';return;}
+
+  let toRender=findings;
+  if(filter&&filter!=='all')toRender=findings.filter(f=>(f.severity||'').toUpperCase()===filter);
+
+  body.innerHTML=toRender.map((f,i)=>mkC(f,i)).join('');
+  document.getElementById('jC').textContent=JSON.stringify(raw,null,2);
+}
+
+function filterBySev(sev){
+  document.querySelectorAll('.sev-btn').forEach(b=>b.className='sev-btn');
+  const active=document.querySelector('.sev-btn[onclick="filterBySev(\''+sev+'\')"]');
+  if(active)active.className='sev-btn active-'+sev;
+  renderF(_allFindings,_allFindingsRaw,sev==='all'?null:sev);
+}
+
+function mkC(f,i){const sev=(f.severity||'UNKNOWN').toUpperCase(),title=f.title||f.vuln_id||'Finding #'+(i+1),id='f'+i;let sec='';if(f.description)sec+=mkS('Description',esc(f.description));if(f.component)sec+=mkS('Component','<code>'+esc(f.component)+'</code>'+(f.method?' &rarr; <code>'+esc(f.method)+'</code>':''));if(f.evidence)sec+=mkS('Evidence',mkCB(f.evidence));if(f.data_flow)sec+=mkS('Data Flow',f.data_flow.split('→').map(s=>'<span class="dft">'+esc(s.trim())+'</span>').join(' &rarr; '));if(f.attack_scenario)sec+=mkS('Attack Scenario',esc(f.attack_scenario));if(f.poc)sec+=mkS('PoC',mkCB(f.poc,true));if(f.remediation)sec+=mkS('Remediation',esc(f.remediation));let bd='<span class="fbadge fbadge-'+sev+'">'+sev+'</span>';if(f.cwe)bd+='<span class="fbadge">'+esc(f.cwe)+'</span>';if(f.category)bd+='<span class="fbadge">'+esc(f.category)+'</span>';if(f.confidence)bd+='<span class="fbadge">conf: '+esc(f.confidence)+'</span>';if(f.model)bd+='<span class="fbadge">'+esc(f.alias||f.model)+'</span>';return'<div class="finding-card"><div class="finding-head" onclick="tog(\''+id+'\')"><span class="sev-ind sev-ind-'+sev+'"></span><div style="flex:1"><div class="finding-title">'+esc(title)+'</div><div class="finding-badges">'+bd+'</div></div><span class="finding-chev" id="'+id+'a">&#9660;</span></div><div class="finding-body" id="'+id+'b">'+sec+'</div></div>';}
+function mkS(l,c){return'<div class="f-section"><div class="f-section-label">'+l+'</div><div class="f-section-body">'+c+'</div></div>';}
+function mkCB(t,cp){const id='c'+Math.random().toString(36).slice(2,8);return'<div class="code-block" id="'+id+'">'+(cp?'<button class="code-copy" onclick="cpC(\''+id+'\')">copy</button>':'')+esc(t)+'</div>';}
+function tog(id){document.getElementById(id+'b').classList.toggle('open');document.getElementById(id+'a').classList.toggle('open');}
+function cpC(id){navigator.clipboard.writeText(document.getElementById(id).textContent.replace('copy','').trim());toast('Copied','success');}
+
+function renderRaspSsl(res){
+  const body=document.getElementById('rB');
+  const data=res.data||res;
+  if(!data||!data.summary){body.innerHTML='<div class="empty"><h3>No RASP/SSL data available</h3></div>';return;}
+  const s=data.summary,rasp=data.rasp||{};
+  const sslColor=s.ssl_pinning_detected?'var(--grn)':'var(--red)';
+  const raspColor=s.rasp_level==='HIGH'?'var(--grn)':s.rasp_level==='MODERATE'?'var(--org)':'var(--red)';
+  let html='<div class="rasp-grid">';
+  html+=`<div class="rasp-card" style="border-left:3px solid ${sslColor}"><div class="rasp-card-label">SSL Pinning</div><div class="rasp-card-val" style="color:${sslColor}">${s.ssl_pinning_detected?'ENABLED':'DISABLED'}</div></div>`;
+  html+=`<div class="rasp-card" style="border-left:3px solid ${raspColor}"><div class="rasp-card-label">RASP Level</div><div class="rasp-card-val" style="color:${raspColor}">${s.rasp_level||'NONE'}</div><div style="font-size:11px;color:var(--t3);margin-top:4px">Score: ${s.rasp_score||0}/5</div></div>`;
+  html+='</div>';
+  if(s.rasp_checks){
+    html+='<div class="rasp-checks-grid"><div style="font-size:13px;font-weight:700;margin-bottom:12px;color:#a78bfa">RASP Checks</div>';
+    Object.entries(s.rasp_checks).forEach(([ck,en])=>{
+      const fl=rasp[ck]||[];
+      html+=`<div class="rasp-check-row"><span style="font-size:12px">${esc(ck.replace(/_/g,' ').toUpperCase())}</span><div style="display:flex;align-items:center;gap:8px">${fl.length?'<span style="font-size:10px;color:var(--t3);font-family:var(--mono)">'+fl.length+' matched</span>':''}<span style="font-size:16px;font-weight:700;color:${en?'var(--grn)':'var(--t3)'}">${en?'✓':'✗'}</span></div></div>`;
+    });
+    html+='</div>';
+  }
+  body.innerHTML=html;
+  document.getElementById('jC').textContent=JSON.stringify(res,null,2);
+}
+
+/* ── Reset ── */
+function resetUpload(){up=null;document.getElementById('wp').classList.remove('show');document.getElementById('wl').innerHTML='';document.getElementById('up').classList.remove('show');document.getElementById('ubf').style.width='0';document.getElementById('ubf').style.background='var(--acc)';document.getElementById('us').textContent='';fi.value='';document.getElementById('effortStatus').classList.remove('show');document.getElementById('sseBadge').classList.remove('visible');}
+
+/* ── Restore active scan on load ── */
+async function restore(){try{const sc=await(await fetch('/api/scans')).json();const run=sc.find(s=>s.status==='running');if(run){const full=await(await fetch('/api/scans/'+run.scan_id)).json();up={scan_id:run.scan_id,apk_path:full.apk_path,apk_name:full.apk_name,decompiled_path:full.decompiled_path};showWP(up);connectSSE(run.scan_id);}}catch{}}
+
+loadHealth();restore();loadEEHistory();setInterval(loadHealth,30000);
+</script>
+</body>
+</html>

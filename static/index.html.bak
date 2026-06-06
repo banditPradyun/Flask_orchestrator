@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Mobile Tower v3.1</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg0: #0a0a0f;--bg1: #12121a;--bg2: #1a1a25;--bdr: #1e1e2e;--bdr2: #2d2d44;
+  --t1: #e4e4ed;--t2: #8888a0;--t3: #55556a;
+  --acc: #6366f1;--accg: rgba(99,102,241,0.15);
+  --grn: #22c55e;--grnb: rgba(34,197,94,0.08);
+  --red: #ef4444;--redb: rgba(239,68,68,0.08);
+  --org: #f59e0b;--orgb: rgba(245,158,11,0.08);
+  --yel: #eab308;--yelb: rgba(234,179,8,0.08);
+  --blu: #3b82f6;--blub: rgba(59,130,246,0.08);
+  --cyn: #06b6d4;
+  --mrn: #991b1b;--mrnb: rgba(127,29,29,0.15);
+  --mono: 'JetBrains Mono', monospace;--body: 'DM Sans', sans-serif;--head: 'Space Grotesk', sans-serif;
+  --r: 8px;--rl: 12px;--ft: #cdd0e0;--fl: #a78bfa;--fc: #86efac;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg0);color:var(--t1);font-family:var(--body);font-size:14px;line-height:1.6;min-height:100vh}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:3px}
+.app{max-width:1400px;margin:0 auto;padding:24px}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 0 24px;border-bottom:1px solid var(--bdr);margin-bottom:24px}
+.hdr h1{font-family:var(--head);font-size:22px;font-weight:700;letter-spacing:-.5px}
+.hdr h1 b{color:var(--acc);font-weight:700}
+.hdr-r{display:flex;align-items:center;gap:12px}
+.hdr-m{font-size:12px;color:var(--t3);font-family:var(--mono)}
+.btn{padding:7px 14px;border-radius:var(--r);border:1px solid var(--bdr);background:var(--bg1);color:var(--t1);font-size:12px;font-family:var(--body);font-weight:500;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--bg2);border-color:var(--bdr2)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-a{background:var(--acc);border-color:var(--acc);color:#fff}.btn-a:hover{background:#5558e6}
+.btn-s{padding:4px 10px;font-size:11px}
+.btn-g{border-color:var(--grn);color:var(--grn)}.btn-g:hover{background:var(--grnb)}
+.btn-effort{border-color:var(--cyn);color:var(--cyn)}.btn-effort:hover{background:rgba(6,182,212,0.08)}
+.acq-toggle{display:flex;border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden;margin-bottom:20px}
+.acq-toggle button{flex:1;padding:10px 20px;border:none;background:var(--bg1);color:var(--t3);font-size:13px;font-family:var(--head);font-weight:600;cursor:pointer;transition:all .15s;letter-spacing:-.2px}
+.acq-toggle button:not(:last-child){border-right:1px solid var(--bdr)}
+.acq-toggle button.active{background:var(--accg);color:var(--acc)}
+.acq-toggle button:hover:not(.active){color:var(--t1)}
+.uz{border:2px dashed var(--bdr);border-radius:var(--rl);padding:40px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg1)}
+.uz:hover,.uz.ov{border-color:var(--acc);background:var(--accg)}
+.uz h3{font-family:var(--head);font-size:16px;margin-bottom:6px}.uz p{color:var(--t3);font-size:12px}.uz input{display:none}
+.pkg-input-area{background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--rl);padding:32px 40px;text-align:center;display:none}
+.pkg-input-area h3{font-family:var(--head);font-size:16px;margin-bottom:6px}
+.pkg-input-area p{color:var(--t3);font-size:12px;margin-bottom:16px}
+.pkg-input-row{display:flex;gap:10px;max-width:500px;margin:0 auto}
+.pkg-input-row input{flex:1;padding:10px 16px;border-radius:var(--r);border:1px solid var(--bdr);background:var(--bg0);color:var(--t1);font-size:14px;font-family:var(--mono);outline:none;transition:border-color .2s}
+.pkg-input-row input:focus{border-color:var(--acc)}.pkg-input-row input::placeholder{color:var(--t3)}
+.up{margin-top:16px;display:none}.up.on{display:block}
+.ub{height:4px;background:var(--bdr);border-radius:2px;overflow:hidden}
+.ubf{height:100%;background:var(--acc);border-radius:2px;transition:width .3s;width:0}
+.us{font-size:12px;color:var(--t2);margin-top:8px;font-family:var(--mono)}
+.wp{margin-top:20px;display:none}.wp.on{display:block}
+.wp-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.wp-h h3{font-family:var(--head);font-size:15px}.wp-h h3 span{color:var(--acc)}
+.wl{display:flex;flex-direction:column;gap:6px}
+.wr{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--r);transition:all .15s}
+.wr:hover{border-color:var(--bdr2)}.wr.ch{margin-left:24px;border-left:2px solid var(--bdr2)}
+.wr .lb{flex:1;font-size:13px;font-weight:500}
+.wr .pg{width:80px;height:4px;background:var(--bdr);border-radius:2px;overflow:hidden}
+.wr .pgf{height:100%;border-radius:2px;transition:width .3s}
+.wr .pgf.running{background:var(--blu)}.wr .pgf.completed{background:var(--grn)}.wr .pgf.error{background:var(--red)}.wr .pgf.queued{background:var(--t3)}
+.sb{padding:3px 8px;border-radius:4px;font-size:10px;font-family:var(--mono);font-weight:600;text-transform:uppercase}
+.sb-running{background:var(--blub);color:var(--blu)}.sb-completed{background:var(--grnb);color:var(--grn)}.sb-error{background:var(--redb);color:var(--red)}.sb-queued{background:rgba(255,255,255,.04);color:var(--t3)}.sb-cancelled{background:var(--orgb);color:var(--org)}.sb-ready{background:rgba(99,102,241,.08);color:var(--acc)}
+.src-badge{padding:2px 6px;border-radius:3px;font-size:9px;font-family:var(--mono);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.src-upload{background:rgba(99,102,241,.1);color:var(--acc);border:1px solid rgba(99,102,241,.2)}
+.src-package{background:rgba(6,182,212,.1);color:var(--cyn);border:1px solid rgba(6,182,212,.2)}
+.src-bundle{background:rgba(245,158,11,.1);color:var(--org);border:1px solid rgba(245,158,11,.2)}
+.sl{display:flex;flex-direction:column;gap:8px}
+.sr{background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:all .15s}
+.sr:hover{border-color:var(--bdr2);background:var(--bg2)}
+.sr-l{display:flex;align-items:center;gap:14px}.sr-r{display:flex;align-items:center;gap:12px}
+.sa{font-weight:600;font-size:13px}.si{font-family:var(--mono);font-size:11px;color:var(--t3)}.st{font-size:11px;color:var(--t3)}
+.pr{width:32px;height:32px;position:relative}.pr svg{transform:rotate(-90deg)}.pr circle{fill:none;stroke-width:3}
+.pr .bg{stroke:var(--bdr)}.pr .fg{stroke:var(--acc);transition:stroke-dashoffset .3s;stroke-linecap:round}
+.prt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8px;font-family:var(--mono);font-weight:600}
+.det{display:none}.det.on{display:block}
+.bk{background:none;border:none;color:var(--t2);cursor:pointer;font-size:13px;font-family:var(--body);padding:4px 0;margin-bottom:16px;display:flex;align-items:center;gap:6px}.bk:hover{color:var(--t1)}
+.dh{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.dt{font-family:var(--head);font-size:18px;font-weight:700}.dm{font-size:12px;color:var(--t3);font-family:var(--mono);margin-top:4px}
+.rp{background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden;margin-top:16px}
+.rph{padding:14px 18px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between}
+.rph h3{font-family:var(--head);font-size:14px}
+.rb{padding:16px 18px;max-height:70vh;overflow-y:auto}
+.fc{background:var(--bg0);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+.fch{padding:12px 16px;display:flex;align-items:flex-start;gap:12px;cursor:pointer;transition:background .15s}.fch:hover{background:var(--bg2)}
+.sd{width:10px;height:10px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.sd-CRITICAL{background:var(--mrn);box-shadow:0 0 8px var(--mrn)}.sd-HIGH{background:var(--red);box-shadow:0 0 8px var(--red)}.sd-MEDIUM{background:var(--org)}.sd-LOW{background:var(--grn)}.sd-INFO,.sd-UNKNOWN{background:var(--blu)}
+.fta{flex:1}.ftl{font-size:13px;font-weight:600;line-height:1.4;color:#f0f0ff}
+.fbd{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.bd{padding:2px 7px;border-radius:4px;font-size:10px;font-family:var(--mono);font-weight:500;background:rgba(255,255,255,.04);color:var(--t2);border:1px solid var(--bdr)}
+.bd-CRITICAL{background:var(--mrnb);color:var(--mrn);border-color:rgba(153,27,27,.3)}.bd-HIGH{background:var(--redb);color:var(--red);border-color:rgba(239,68,68,.2)}.bd-MEDIUM{background:var(--orgb);color:var(--org);border-color:rgba(245,158,11,.2)}.bd-LOW{background:var(--grnb);color:var(--grn);border-color:rgba(34,197,94,.2)}.bd-INFO{background:var(--blub);color:var(--blu);border-color:rgba(59,130,246,.2)}
+.fa{color:var(--t3);font-size:18px;padding:0 4px;transition:transform .2s}.fa.open{transform:rotate(180deg)}
+.fb{display:none;padding:0 16px 16px;border-top:1px solid var(--bdr)}.fb.open{display:block;padding-top:14px}
+.fs{margin-bottom:14px}.fsl{font-size:10px;font-family:var(--mono);font-weight:600;color:var(--fl);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.fst{font-size:13px;color:var(--ft);line-height:1.7}.fst code{background:rgba(99,102,241,.1);color:var(--acc);padding:1px 5px;border-radius:3px;font-family:var(--mono);font-size:12px}
+.cb{background:#08080e;border:1px solid var(--bdr);border-radius:6px;padding:12px 14px;font-family:var(--mono);font-size:11.5px;line-height:1.7;overflow-x:auto;white-space:pre-wrap;word-break:break-all;color:var(--fc)}
+.cb .cp{float:right;background:var(--bg1);border:1px solid var(--bdr);color:var(--t3);font-size:10px;padding:2px 8px;border-radius:4px;cursor:pointer;font-family:var(--mono)}.cb .cp:hover{color:var(--t1);border-color:var(--bdr2)}
+.dft{display:inline-block;padding:3px 8px;background:var(--accg);border:1px solid rgba(99,102,241,.2);border-radius:4px;font-family:var(--mono);font-size:11px;color:var(--acc);margin-right:4px;margin-bottom:4px}
+.jt{font-size:11px;font-family:var(--mono);color:var(--t3);cursor:pointer;border:none;background:none;padding:4px 0}.jt:hover{color:var(--t1)}
+.jr{display:none;margin-top:8px}.jr.open{display:block}
+.em{text-align:center;padding:60px 20px;color:var(--t3)}.em h3{font-family:var(--head);font-size:16px;margin-bottom:6px;color:var(--t2)}
+.tc{position:fixed;top:20px;right:20px;z-index:1000;display:flex;flex-direction:column;gap:8px}
+.tt{padding:10px 16px;border-radius:var(--r);font-size:12px;font-family:var(--mono);animation:si .2s ease-out;border:1px solid var(--bdr)}
+.tt-ok{background:var(--grnb);color:var(--grn);border-color:rgba(34,197,94,.2)}
+.tt-err{background:var(--redb);color:var(--red);border-color:rgba(239,68,68,.2)}
+.tt-info{background:var(--blub);color:var(--blu);border-color:rgba(59,130,246,.2)}
+@keyframes si{from{transform:translateX(40px);opacity:0}to{transform:translateX(0);opacity:1}}
+.rl{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.ss{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;padding:0 18px}
+.sc{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;font-weight:600}.sc .dot{width:8px;height:8px;border-radius:50%}
+.tab-btn{padding:10px 20px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--t3);border-bottom:3px solid transparent;transition:all .2s;font-family:var(--body)}.tab-btn:hover{color:var(--t1)}.tab-btn.active{color:var(--acc);border-bottom-color:var(--acc)}
+.tab-view{animation:fadeIn .3s ease-in}@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.nav-tabs{display:flex;gap:0;border-bottom:2px solid var(--bdr);margin-bottom:24px}
+.nav-tab{padding:10px 20px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--t3);border-bottom:3px solid transparent;transition:all .2s;font-family:var(--head);letter-spacing:-.2px}.nav-tab:hover{color:var(--t1)}.nav-tab.active{color:var(--acc);border-bottom-color:var(--acc)}
+.ee-input{display:flex;gap:10px;align-items:center;margin-bottom:24px}
+.ee-input input{flex:1;max-width:420px;padding:10px 16px;border-radius:var(--r);border:1px solid var(--bdr);background:var(--bg1);color:var(--t1);font-size:14px;font-family:var(--mono);outline:none;transition:border-color .2s}.ee-input input:focus{border-color:var(--acc)}.ee-input input::placeholder{color:var(--t3)}
+.ee-spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--bdr);border-top-color:var(--acc);border-radius:50%;animation:spin .6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.ee-result-header{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--bdr);flex-wrap:wrap}
+.ee-pkg-name{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--t1)}
+.ee-fw-badge{padding:4px 10px;border-radius:5px;font-size:11px;font-family:var(--mono);font-weight:600;background:var(--accg);color:var(--acc);border:1px solid rgba(99,102,241,.25)}
+.ee-conf-badge{padding:4px 10px;border-radius:5px;font-size:11px;font-family:var(--mono);font-weight:500;background:rgba(255,255,255,.03);color:var(--t2);border:1px solid var(--bdr)}
+.ee-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px}
+.ee-stat{background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 16px;position:relative;overflow:hidden}
+.ee-stat::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px}
+.ee-stat[data-type="total"]::before{background:var(--acc)}.ee-stat[data-type="api"]::before{background:var(--grn)}.ee-stat[data-type="cdn"]::before{background:var(--org)}.ee-stat[data-type="other"]::before{background:var(--cyn)}
+.ee-stat-num{font-size:24px;font-weight:700;font-family:var(--head);line-height:1}
+.ee-stat[data-type="total"] .ee-stat-num{color:var(--acc)}.ee-stat[data-type="api"] .ee-stat-num{color:var(--grn)}.ee-stat[data-type="cdn"] .ee-stat-num{color:var(--org)}.ee-stat[data-type="other"] .ee-stat-num{color:var(--cyn)}
+.ee-stat-lbl{font-size:10px;color:var(--t3);text-transform:uppercase;font-family:var(--mono);margin-top:4px;letter-spacing:.5px}
+.ee-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+.ee-search{padding:7px 12px;border-radius:var(--r);border:1px solid var(--bdr);background:var(--bg1);color:var(--t1);font-size:12px;font-family:var(--mono);outline:none;width:260px;transition:border-color .2s}.ee-search:focus{border-color:var(--acc)}.ee-search::placeholder{color:var(--t3)}
+.ee-toolbar-r{display:flex;gap:6px;align-items:center}
+.ee-view-toggle{display:flex;border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden}
+.ee-view-toggle button{padding:5px 10px;border:none;background:var(--bg1);color:var(--t3);font-size:11px;font-family:var(--mono);cursor:pointer;transition:all .15s}
+.ee-view-toggle button:not(:last-child){border-right:1px solid var(--bdr)}.ee-view-toggle button.active{background:var(--accg);color:var(--acc)}.ee-view-toggle button:hover:not(.active){color:var(--t1)}
+.ee-domain-group{background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:8px;overflow:hidden}
+.ee-domain-head{padding:10px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:background .12s;user-select:none}.ee-domain-head:hover{background:var(--bg2)}
+.ee-domain-arrow{color:var(--t3);font-size:10px;transition:transform .2s;width:14px;text-align:center}.ee-domain-arrow.open{transform:rotate(90deg)}
+.ee-domain-name{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--t1);flex:1;word-break:break-all}
+.ee-domain-count{font-family:var(--mono);font-size:11px;color:var(--t3);background:rgba(255,255,255,.04);padding:2px 8px;border-radius:4px}
+.ee-domain-tags{display:flex;gap:4px}
+.ee-domain-body{display:none;border-top:1px solid var(--bdr)}.ee-domain-body.open{display:block}
+.ee-domain-ep{padding:6px 14px 6px 38px;font-family:var(--mono);font-size:11.5px;color:var(--ft);border-bottom:1px solid rgba(30,30,46,.4);display:flex;align-items:center;gap:8px;transition:background .1s;line-height:1.5}.ee-domain-ep:last-child{border-bottom:none}.ee-domain-ep:hover{background:var(--bg2)}
+.ee-domain-ep .ee-url-path{word-break:break-all;flex:1}
+.ee-domain-ep .ee-copy-btn,.ee-flat-ep .ee-copy-btn{opacity:0;transition:opacity .15s;background:none;border:none;color:var(--t3);cursor:pointer;font-size:12px;padding:2px 4px;flex-shrink:0}
+.ee-domain-ep:hover .ee-copy-btn,.ee-flat-ep:hover .ee-copy-btn{opacity:1}
+.ee-flat-ep{padding:7px 14px;font-family:var(--mono);font-size:11.5px;color:var(--ft);border-bottom:1px solid rgba(30,30,46,.4);display:flex;align-items:center;gap:8px;transition:background .1s}.ee-flat-ep:hover{background:var(--bg2)}.ee-flat-ep .ee-url-text{word-break:break-all;flex:1}
+.ee-tag{padding:2px 6px;border-radius:3px;font-size:9px;font-weight:600;text-transform:uppercase;flex-shrink:0;letter-spacing:.3px}
+.ee-tag-api{background:rgba(34,197,94,.1);color:var(--grn);border:1px solid rgba(34,197,94,.2)}.ee-tag-cdn{background:var(--orgb);color:var(--org);border:1px solid rgba(245,158,11,.2)}.ee-tag-other{background:rgba(255,255,255,.03);color:var(--t3);border:1px solid var(--bdr)}
+.ee-endpoints-wrap{background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden}.ee-endpoints-body{max-height:55vh;overflow-y:auto}
+.ee-empty{text-align:center;padding:40px;color:var(--t3)}.ee-empty p{font-size:12px;margin-top:4px}
+.ee-hist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.ee-hist-card{background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 16px;cursor:pointer;transition:all .15s;position:relative}.ee-hist-card:hover{border-color:var(--bdr2);background:var(--bg2)}
+.ee-hist-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.ee-hist-pkg{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--t1);word-break:break-all;line-height:1.4}
+.ee-hist-del{opacity:0;transition:opacity .15s;background:none;border:none;color:var(--t3);cursor:pointer;font-size:13px;padding:2px 4px;flex-shrink:0;border-radius:4px}.ee-hist-card:hover .ee-hist-del{opacity:1}.ee-hist-del:hover{color:var(--red);background:var(--redb)}
+.ee-hist-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.ee-hist-nums{display:flex;gap:12px;padding-top:10px;border-top:1px solid var(--bdr)}
+.ee-hist-num{display:flex;flex-direction:column;align-items:center;gap:2px}
+.ee-hist-num-val{font-family:var(--head);font-size:16px;font-weight:700}.ee-hist-num-lbl{font-size:9px;color:var(--t3);text-transform:uppercase;font-family:var(--mono);letter-spacing:.3px}
+.ee-hist-date{font-size:10px;color:var(--t3);font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr"><h1>Mobile <b>Tower</b></h1><div class="hdr-r"><div class="hdr-m" id="hM">loading...</div><div style="font-size:9px;color:var(--t3);font-family:var(--mono);margin-right:8px">v3.1</div></div></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="navTo('upload')" id="nav-upload">Acquire &amp; Scan</button>
+    <button class="nav-tab" onclick="navTo('scans')" id="nav-scans">Scan History</button>
+    <button class="nav-tab" onclick="navTo('effort')" id="nav-effort">Effort Estimation</button>
+  </div>
+  <div id="v-upload">
+    <div class="acq-toggle">
+      <button class="active" id="acq-file-btn" onclick="switchAcqMode('file')">Upload APK / Bundle</button>
+      <button id="acq-pkg-btn" onclick="switchAcqMode('package')">Enter Package Name</button>
+    </div>
+    <div id="acq-file">
+      <div class="uz" id="uz" onclick="document.getElementById('fi').click()">
+        <h3>Drop APK / XAPK / Split APK here or click to browse</h3>
+        <p>Max 500MB &middot; .apk .xapk .apks .zip</p>
+        <input type="file" id="fi" accept=".apk,.xapk,.apks,.zip">
+      </div>
+    </div>
+    <div id="acq-pkg" class="pkg-input-area">
+      <h3>Download APK</h3>
+      <p>Enter Android package name &middot; downloads via justapk, handles XAPK/split APK, decompiles with JADX</p>
+      <div class="pkg-input-row"><input type="text" id="pkgInput" placeholder="com.example.app" spellcheck="false" autocomplete="off"><button class="btn btn-a" id="pkgBtn" onclick="acquirePackage()">Acquire</button></div>
+    </div>
+    <div class="up" id="up"><div class="ub"><div class="ubf" id="ubf"></div></div><div class="us" id="us"></div></div>
+    <div class="wp" id="wp">
+      <div class="wp-h"><h3>Actions &mdash; <span id="wfA"></span></h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-a btn-s" id="bAll" onclick="trigAll()">Scan All</button><button class="btn btn-s btn-effort" id="bEffort" onclick="trigEffort()">Estimate Effort</button><button class="btn btn-s" style="border-color:var(--grn);color:var(--grn)" onclick="completeScan()">Complete</button><button class="btn btn-s" style="border-color:var(--red);color:var(--red)" onclick="cancelScan()">Cancel</button></div></div>
+      <div id="effortStatus" style="display:none;margin-bottom:12px"><div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--r)"><div class="ee-spinner"></div><span style="font-size:12px;color:var(--t2);font-family:var(--mono)" id="effortStatusText">Running effort estimation...</span></div></div>
+      <div class="wl" id="wl"></div>
+    </div>
+  </div>
+  <div id="v-scans" style="display:none"><div id="sL" class="sl"></div><div id="sE" class="em" style="display:none"><h3>No scans yet</h3><p>Upload an APK or enter a package name to get started</p></div></div>
+  <div id="v-effort" style="display:none">
+    <div id="ee-main"><div style="margin-bottom:8px"><h3 style="font-family:var(--head);font-size:16px;margin-bottom:4px">Standalone Effort Estimation</h3><p style="color:var(--t3);font-size:12px">Enter a package name to download, decompile, detect framework, and extract all endpoints.</p></div><div class="ee-input"><input type="text" id="eeInput" placeholder="com.example.app" spellcheck="false" autocomplete="off"><button class="btn btn-a" id="eeBtn" onclick="runEffort()">Estimate</button></div><div id="eeStatus" style="display:none;margin-bottom:16px"><div style="display:flex;align-items:center;gap:8px"><div class="ee-spinner"></div><span style="font-size:12px;color:var(--t2);font-family:var(--mono)" id="eeStatusText">Downloading & analyzing...</span></div></div><div id="eeHistory" style="margin-top:24px;display:none"><h4 style="font-family:var(--head);font-size:13px;color:var(--t2);margin-bottom:10px">Recent Estimations</h4><div id="eeHistList" class="ee-hist-grid"></div></div></div>
+    <div id="ee-detail" style="display:none"><button class="bk" onclick="closeEEDetail()">&larr; Back to estimations</button><div id="eeDetailContent"></div></div>
+  </div>
+  <div class="det" id="det">
+    <button class="bk" onclick="closeDet()">&larr; Back to scans</button>
+    <div class="dh"><div><div class="dt" id="dT"></div><div class="dm" id="dM"></div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div id="dB"></div><button class="btn btn-s btn-effort" id="dEffort" onclick="trigEffortDet()">Estimate Effort</button><button class="btn btn-s" id="dComp" style="border-color:var(--grn);color:var(--grn);display:none" onclick="completeScanDet()">Complete</button><button class="btn btn-s" id="dCanc" style="border-color:var(--red);color:var(--red);display:none" onclick="cancelScanDet()">Cancel</button></div></div>
+    <div style="display:flex;gap:4px;border-bottom:2px solid var(--bdr);margin:20px 0 24px"><button class="tab-btn active" onclick="switchDetTab('workflows')" id="tab-workflows">Workflows</button><button class="tab-btn" onclick="switchDetTab('reports')" id="tab-reports">Reports</button><button class="tab-btn" onclick="switchDetTab('findings')" id="tab-findings">Findings</button></div>
+    <div class="tab-view" id="view-workflows"><div class="wl" id="dW"></div></div>
+    <div class="tab-view" id="view-reports" style="display:none"><div style="background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--rl);padding:20px"><h3 style="font-family:var(--head);font-size:15px;color:var(--t1);margin-bottom:16px">Available Reports</h3><div class="rl" id="dL"></div></div></div>
+    <div class="tab-view" id="view-findings" style="display:none"><div class="rp"><div class="rph"><h3 id="rT">Findings</h3><button class="jt" onclick="document.getElementById('jr').classList.toggle('open')">{ } RAW</button></div><div class="ss" id="sS"></div><div class="rb" id="rB"></div><div class="jr" id="jr"><div class="cb" id="jC" style="max-height:60vh;overflow:auto"></div></div></div></div>
+  </div>
+</div>
+<div class="tc" id="tc"></div>
+<script>
+let cur=null,cD=null,up=null,sse=null;const A='';
+const WF=[['secret_scan','secret-scan','Secret Scanning'],['framework_based','framework-based','Framework Detection'],['mobsf_scan','mobsf-trigger','MobSF Analysis'],['component_analysis','component-analysis','Component Analysis'],['rasp_ssl','rasp-trigger','RASP + SSL Pinning'],['deeplink_scan','deeplink-analysis','Deeplink Analysis']];
+let eeServerHistory=[],eeCurrentView='domain',eeCurrentData=null;
+
+function switchAcqMode(mode){document.getElementById('acq-file-btn').classList.toggle('active',mode==='file');document.getElementById('acq-pkg-btn').classList.toggle('active',mode==='package');document.getElementById('acq-file').style.display=mode==='file'?'block':'none';document.getElementById('acq-pkg').style.display=mode==='package'?'block':'none';if(mode==='package')document.getElementById('pkgInput').focus();}
+document.getElementById('pkgInput').addEventListener('keydown',e=>{if(e.key==='Enter')acquirePackage();});
+
+function bundleLabel(bt){if(bt==='xapk')return' (XAPK)';if(bt==='split_apk')return' (Split APK)';return'';}
+function bundleBadgeHtml(bt){if(!bt||bt==='apk')return'';const label=bt==='xapk'?'XAPK':'SPLIT';return'<span class="src-badge src-bundle">'+label+'</span> ';}
+
+async function acquirePackage(){
+  const pkg=document.getElementById('pkgInput').value.trim();
+  if(!pkg){toast('Enter a package name','error');return;}
+  if(!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(pkg)){toast('Invalid package name','error');return;}
+  const btn=document.getElementById('pkgBtn'),p=document.getElementById('up'),b=document.getElementById('ubf'),s=document.getElementById('us');
+  btn.disabled=true;p.classList.add('on');b.style.width='10%';b.style.background='var(--acc)';s.textContent='Submitting '+pkg+'...';
+  try{
+    const r=await fetch(A+'/acquire',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({package_name:pkg})});
+    const d=await r.json();
+    if(!r.ok){b.style.width='100%';b.style.background='var(--red)';s.textContent='Error: '+(d.error||'Failed');toast(d.error||'Failed','error');btn.disabled=false;return;}
+
+    // Async accepted — now poll for completion
+    const aid=d.acquire_id;
+    b.style.width='20%';s.textContent='Downloading '+pkg+' via justapk...';
+
+    const stepLabels={downloading:'Downloading '+pkg+'...',extracting:'Extracting bundle...',decompiling:'JADX decompiling...',creating_scan:'Creating scan...',done:'Done!',failed:'Failed'};
+    const poll=setInterval(async()=>{
+      try{
+        const sr=await fetch(A+'/api/acquire/'+aid+'/status');
+        const job=await sr.json();
+        // Update progress bar based on step
+        const stepProgress={downloading:30,extracting:50,decompiling:70,creating_scan:90,done:100,failed:100};
+        b.style.width=(stepProgress[job.step]||20)+'%';
+        s.textContent=stepLabels[job.step]||('Processing '+pkg+'...');
+
+        if(job.status==='completed'&&job.result){
+          clearInterval(poll);
+          b.style.width='100%';b.style.background='var(--grn)';
+          const res=job.result;
+          s.textContent='Acquired — '+res.scan_id+bundleLabel(res.bundle_type);
+          toast('Package acquired'+bundleLabel(res.bundle_type),'success');
+          up={scan_id:res.scan_id,apk_path:res.apk_path,apk_name:res.apk_name,decompiled_path:res.decompiled_path};
+          showWP(up);connectSSE(res.scan_id);loadHealth();
+          btn.disabled=false;
+        }else if(job.status==='error'){
+          clearInterval(poll);
+          b.style.width='100%';b.style.background='var(--red)';
+          s.textContent='Error: '+(job.error||'Unknown error');
+          toast(job.error||'Acquisition failed','error');
+          btn.disabled=false;
+        }
+      }catch(pe){/* poll error, keep trying */}
+    },2000);
+  }catch(e){b.style.width='100%';b.style.background='var(--red)';s.textContent='Network error';toast('Acquire failed','error');btn.disabled=false;}
+}
+
+function navTo(v){['v-upload','v-scans','v-effort'].forEach(i=>document.getElementById(i).style.display='none');document.getElementById('det').classList.remove('on');document.getElementById('v-'+v).style.display='block';document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));document.getElementById('nav-'+v).classList.add('active');if(v==='scans')loadScans();if(v==='effort'){document.getElementById('ee-main').style.display='block';document.getElementById('ee-detail').style.display='none';loadEEHistory();}}
+function toast(m,t='info'){const e=document.createElement('div');e.className='tt tt-'+(t==='success'?'ok':t==='error'?'err':'info');e.textContent=m;document.getElementById('tc').appendChild(e);setTimeout(()=>e.remove(),4000);}
+async function loadHealth(){try{const r=await(await fetch(A+'/health')).json();document.getElementById('hM').textContent=r.active_scans+' active / '+r.total_scans+' total';}catch{document.getElementById('hM').textContent='offline';}}
+
+const uz=document.getElementById('uz'),fi=document.getElementById('fi');
+['dragover','dragenter'].forEach(e=>uz.addEventListener(e,ev=>{ev.preventDefault();uz.classList.add('ov')}));
+['dragleave','drop'].forEach(e=>uz.addEventListener(e,ev=>{ev.preventDefault();uz.classList.remove('ov')}));
+uz.addEventListener('drop',ev=>{if(ev.dataTransfer.files[0])doUp(ev.dataTransfer.files[0])});
+fi.addEventListener('change',()=>{if(fi.files[0])doUp(fi.files[0])});
+
+async function doUp(file){
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(!['apk','xapk','apks','zip'].includes(ext)){toast('Supported: .apk, .xapk, .apks, .zip','error');return;}
+  const p=document.getElementById('up'),b=document.getElementById('ubf'),s=document.getElementById('us');
+  p.classList.add('on');b.style.width='10%';b.style.background='var(--acc)';
+  s.textContent='Uploading & processing '+file.name+(ext!=='apk'?' ('+ext.toUpperCase()+' bundle)':'')+'...';
+  const fd=new FormData();fd.append('file',file);
+  try{
+    b.style.width='40%';const r=await fetch(A+'/upload',{method:'POST',body:fd}),d=await r.json();
+    if(!r.ok){b.style.width='100%';b.style.background='var(--red)';s.textContent='Error: '+d.error;toast(d.error,'error');return;}
+    b.style.width='100%';b.style.background='var(--grn)';
+    s.textContent='Upload complete — '+d.scan_id+bundleLabel(d.bundle_type);
+    toast('Uploaded'+bundleLabel(d.bundle_type),'success');
+    up={scan_id:d.scan_id,apk_path:d.apk_path,apk_name:file.name,decompiled_path:d.decompiled_path};
+    showWP(up);connectSSE(d.scan_id);loadHealth();
+  }catch(e){b.style.width='100%';b.style.background='var(--red)';s.textContent='Network error';toast('Upload failed','error');}
+}
+
+function showWP(info){document.getElementById('wp').classList.add('on');document.getElementById('wfA').textContent=info.apk_name;document.getElementById('bAll').disabled=false;document.getElementById('bEffort').disabled=false;refreshWP(info.scan_id);}
+async function refreshWP(scanId){let wfs;try{wfs=(await(await fetch(A+'/api/scans/'+scanId)).json()).workflows;}catch{return;}const el=document.getElementById('wl');el.innerHTML='';const ord=[];Object.entries(wfs).forEach(([i,w])=>{if(!w.parent)ord.push([i,w])});const fl=[];ord.forEach(([i,w])=>{fl.push([i,w,false]);Object.entries(wfs).forEach(([c,cw])=>{if(cw.parent===i)fl.push([c,cw,true])})});fl.forEach(([id,w,ch])=>{const r=document.createElement('div');r.className='wr'+(ch?' ch':'');const isTop=!ch&&WF.find(x=>x[0]===id);const canRun=isTop&&w.status!=='running';r.innerHTML='<span class="lb">'+w.label+'</span><div class="pg"><div class="pgf '+w.status+'" style="width:'+(w.progress||0)+'%"></div></div><span class="sb sb-'+w.status+'">'+w.status+'</span>'+(isTop?'<button class="btn btn-s btn-g" id="rb-'+id+'" onclick="trigOne(\''+id+'\')"'+(canRun?'':' disabled')+'>Run</button>':'');el.appendChild(r);});}
+async function trigOne(id){if(!up){toast('No APK','error');return;}const b=document.getElementById('rb-'+id);if(b)b.disabled=true;try{const r=await fetch(A+'/api/trigger/'+up.scan_id+'/'+id,{method:'POST'}),d=await r.json();if(r.ok){toast(id+' triggered','success');refreshWP(up.scan_id);}else{toast(d.error||'Failed','error');if(b)b.disabled=false;}}catch{toast('Failed','error');if(b)b.disabled=false;}}
+async function trigAll(){if(!up)return;document.getElementById('bAll').disabled=true;try{const r=await fetch(A+'/api/trigger/'+up.scan_id+'/all',{method:'POST'});if(r.ok){toast('All workflows triggered','success');refreshWP(up.scan_id);}}catch{toast('Error','error');}}
+async function trigEffort(){if(!up){toast('No APK','error');return;}const btn=document.getElementById('bEffort'),st=document.getElementById('effortStatus');btn.disabled=true;st.style.display='block';document.getElementById('effortStatusText').textContent='Running effort estimation for '+up.apk_name+'...';try{const r=await fetch(A+'/api/scans/'+up.scan_id+'/effort-estimate',{method:'POST'});const d=await r.json();if(!r.ok){st.style.display='none';btn.disabled=false;toast(d.error||'Failed','error');return;}const jobId=d.job_id;const poll=setInterval(async()=>{try{const sr=await fetch(A+'/api/effort-estimation/status/'+jobId);const job=await sr.json();if(job.status==='completed'){clearInterval(poll);st.style.display='none';btn.disabled=false;toast('Effort estimation complete','success');navTo('effort');showEEDetail(job);}else if(job.status==='error'){clearInterval(poll);st.style.display='none';btn.disabled=false;toast('Effort failed: '+(job.error||'Unknown'),'error');}}catch{}},3000);}catch(e){st.style.display='none';btn.disabled=false;toast('Network error','error');}}
+async function trigEffortDet(){if(!cur){toast('No scan','error');return;}const btn=document.getElementById('dEffort');btn.disabled=true;btn.textContent='Running...';try{const r=await fetch(A+'/api/scans/'+cur+'/effort-estimate',{method:'POST'});const d=await r.json();if(!r.ok){btn.disabled=false;btn.textContent='Estimate Effort';toast(d.error||'Failed','error');return;}const jobId=d.job_id;const poll=setInterval(async()=>{try{const sr=await fetch(A+'/api/effort-estimation/status/'+jobId);const job=await sr.json();if(job.status==='completed'){clearInterval(poll);btn.disabled=false;btn.textContent='Estimate Effort';toast('Effort estimation complete','success');navTo('effort');showEEDetail(job);}else if(job.status==='error'){clearInterval(poll);btn.disabled=false;btn.textContent='Estimate Effort';toast('Effort failed: '+(job.error||'Unknown'),'error');}}catch{}},3000);}catch(e){btn.disabled=false;btn.textContent='Estimate Effort';toast('Network error','error');}}
+async function completeScan(){if(!up)return;try{const r=await fetch(A+'/api/scans/'+up.scan_id+'/complete',{method:'POST'});if(r.ok){toast('Scan force-completed','success');resetUpload();loadHealth();}else toast('Failed','error');}catch{toast('Error','error');}}
+async function cancelScan(){if(!up)return;try{const r=await fetch(A+'/api/scans/'+up.scan_id+'/cancel',{method:'POST'});if(r.ok){toast('Scan cancelled','success');resetUpload();loadHealth();}else toast('Failed','error');}catch{toast('Error','error');}}
+async function completeScanDet(){if(!cur)return;try{const r=await fetch(A+'/api/scans/'+cur+'/complete',{method:'POST'});if(r.ok){toast('Scan force-completed','success');openDet(cur);}}catch{}}
+async function cancelScanDet(){if(!cur)return;try{const r=await fetch(A+'/api/scans/'+cur+'/cancel',{method:'POST'});if(r.ok){toast('Scan cancelled','success');openDet(cur);}}catch{}}
+function connectSSE(id){if(sse)sse.close();sse=new EventSource(A+'/api/scans/'+id+'/stream');sse.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.type==='workflow_update'&&up)refreshWP(up.scan_id);if(d.type==='scan_complete'){toast(d.status==='cancelled'?'Scan cancelled':'Scan complete',d.status==='cancelled'?'error':'success');sse.close();loadHealth();resetUpload();}}catch{}};sse.onerror=()=>sse.close();}
+
+async function loadScans(){
+  try{const sc=await(await fetch(A+'/api/scans')).json();const l=document.getElementById('sL'),e=document.getElementById('sE');
+  if(!sc.length){l.innerHTML='';e.style.display='block';return;}e.style.display='none';
+  l.innerHTML=sc.map(s=>{
+    const c=2*Math.PI*13,o=c-(s.progress/100)*c;
+    const srcBadge=s.source==='package'?'<span class="src-badge src-package">PKG</span>':'<span class="src-badge src-upload">FILE</span>';
+    const bBadge=bundleBadgeHtml(s.bundle_type);
+    const pkgInfo=s.package_name?'<span style="font-family:var(--mono);font-size:10px;color:var(--t3);margin-left:6px">'+esc(s.package_name)+'</span>':'';
+    return '<div class="sr" onclick="openDet(\''+s.scan_id+'\')"><div class="sr-l"><div class="pr"><svg width="32" height="32" viewBox="0 0 32 32"><circle class="bg" cx="16" cy="16" r="13"/><circle class="fg" cx="16" cy="16" r="13" stroke-dasharray="'+c+'" stroke-dashoffset="'+o+'"/></svg><div class="prt">'+s.progress+'%</div></div><div><div class="sa">'+srcBadge+' '+bBadge+esc(s.apk_name)+pkgInfo+'</div><div class="si">'+s.scan_id+'</div></div></div><div class="sr-r"><span class="st">'+new Date(s.created_at).toLocaleString()+'</span><span class="sb sb-'+s.status+'">'+s.status+'</span></div></div>';
+  }).join('');}catch{toast('Failed to load scans','error');}
+}
+
+document.getElementById('eeInput').addEventListener('keydown',e=>{if(e.key==='Enter')runEffort();});
+function showEEDetail(jobData){eeCurrentData={data:jobData.result||jobData,job:jobData};document.getElementById('ee-main').style.display='none';document.getElementById('ee-detail').style.display='block';renderEffortResult(eeCurrentData);}
+function closeEEDetail(){document.getElementById('ee-detail').style.display='none';document.getElementById('ee-main').style.display='block';loadEEHistory();}
+async function runEffort(){const pkg=document.getElementById('eeInput').value.trim();if(!pkg){toast('Enter a package name','error');return;}if(!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(pkg)){toast('Invalid package name','error');return;}const btn=document.getElementById('eeBtn'),status=document.getElementById('eeStatus');btn.disabled=true;status.style.display='block';document.getElementById('eeStatusText').textContent='Submitting '+pkg+'...';try{const r=await fetch(A+'/api/effort-estimation/async',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({package_name:pkg})});const d=await r.json();if(!r.ok){status.style.display='none';btn.disabled=false;toast(d.error||'Failed','error');return;}const jobId=d.job_id;document.getElementById('eeStatusText').textContent='Downloading & analyzing '+pkg+'...';const poll=setInterval(async()=>{try{const sr=await fetch(A+'/api/effort-estimation/status/'+jobId);const job=await sr.json();if(job.status==='completed'){clearInterval(poll);status.style.display='none';btn.disabled=false;showEEDetail(job);loadEEHistory();}else if(job.status==='error'){clearInterval(poll);status.style.display='none';btn.disabled=false;toast('Failed: '+(job.error||'Unknown'),'error');loadEEHistory();}}catch{}},3000);}catch(e){status.style.display='none';btn.disabled=false;toast('Network error','error');}}
+
+function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=String(s);return d.innerHTML}
+function extractDomain(url){try{if(url.startsWith('/'))return'(relative paths)';const m=url.match(/^https?:\/\/([^\/\?#]+)/i);return m?m[1]:'(other)';}catch{return'(other)';}}
+function classifyUrl(url,apiUrls,cdnUrls){if(apiUrls.includes(url))return'api';if(cdnUrls.includes(url))return'cdn';return'other';}
+function copyText(text){navigator.clipboard.writeText(text).then(()=>toast('Copied','success')).catch(()=>{});}
+function renderEffortResult(cached){const el=document.getElementById('eeDetailContent');const data=cached.data,d=cached.job;const allEps=data.all_endpoints||[],apiEps=data.api_endpoints||[],cdnUrls=data.cdn_urls||[],otherUrls=data.other_urls||[];const fw=data.framework||'unknown',fwRaw=data.framework_raw||fw,conf=data.confidence||0,pkgName=data.package_name||d.package_name||'';const domainMap={};allEps.forEach(ep=>{const domain=extractDomain(ep);if(!domainMap[domain])domainMap[domain]=[];domainMap[domain].push(ep);});const domains=Object.entries(domainMap).sort((a,b)=>b[1].length-a[1].length);let html='<div class="ee-result-header"><span class="ee-pkg-name">'+esc(pkgName)+'</span><span class="ee-fw-badge">'+esc(fwRaw)+'</span>';if(conf)html+='<span class="ee-conf-badge">'+conf+'% confidence</span>';if(d.started_at)html+='<span class="ee-conf-badge">'+new Date(d.started_at).toLocaleString()+'</span>';if(d.scan_id)html+='<span class="src-badge src-package" style="cursor:pointer" onclick="navTo(\'scans\');setTimeout(()=>openDet(\''+esc(d.scan_id)+'\'),200)">from scan</span>';html+='<div style="flex:1"></div><button class="btn btn-s" onclick="copyAllEndpoints()">Copy All</button><button class="jt" style="margin-left:4px" onclick="document.getElementById(\'eeRaw\').classList.toggle(\'open\')">{ } JSON</button></div>';html+='<div class="ee-stats"><div class="ee-stat" data-type="total"><div class="ee-stat-num">'+allEps.length+'</div><div class="ee-stat-lbl">Total Endpoints</div></div><div class="ee-stat" data-type="api"><div class="ee-stat-num">'+apiEps.length+'</div><div class="ee-stat-lbl">API Endpoints</div></div><div class="ee-stat" data-type="cdn"><div class="ee-stat-num">'+cdnUrls.length+'</div><div class="ee-stat-lbl">CDN / Assets</div></div><div class="ee-stat" data-type="other"><div class="ee-stat-num">'+otherUrls.length+'</div><div class="ee-stat-lbl">Other URLs</div></div></div>';if(domains.length>1){const topDomains=domains.slice(0,8),maxCount=topDomains[0][1].length;html+='<div style="margin-bottom:20px;background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 16px"><div style="font-size:10px;color:var(--t3);text-transform:uppercase;font-family:var(--mono);letter-spacing:.5px;margin-bottom:10px">Top Domains ('+domains.length+' total)</div>';topDomains.forEach(([domain,eps])=>{const pct=Math.max(2,Math.round((eps.length/maxCount)*100)),hasApi=eps.some(u=>apiEps.includes(u)),barColor=hasApi?'var(--grn)':'var(--acc)';html+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><span style="font-family:var(--mono);font-size:11px;color:var(--t2);width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0" title="'+esc(domain)+'">'+esc(domain)+'</span><div style="flex:1;height:6px;background:var(--bdr);border-radius:3px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+barColor+';border-radius:3px"></div></div><span style="font-family:var(--mono);font-size:11px;color:var(--t1);width:30px;text-align:right">'+eps.length+'</span></div>';});if(domains.length>8)html+='<div style="font-size:10px;color:var(--t3);margin-top:4px;font-family:var(--mono)">+ '+(domains.length-8)+' more domains</div>';html+='</div>';}html+='<div class="ee-toolbar"><input class="ee-search" type="text" placeholder="Filter endpoints..." oninput="filterEE(this.value)" id="eeFilterInput"><div class="ee-toolbar-r"><div class="ee-view-toggle"><button class="'+(eeCurrentView==='domain'?'active':'')+'" onclick="switchEEView(\'domain\')">By Domain</button><button class="'+(eeCurrentView==='flat'?'active':'')+'" onclick="switchEEView(\'flat\')">Flat List</button></div></div></div>';html+='<div class="ee-endpoints-wrap"><div class="ee-endpoints-body" id="eeEndpointsBody">';if(allEps.length===0)html+='<div class="ee-empty"><p>No endpoints found.</p></div>';else if(eeCurrentView==='domain')html+=renderDomainView(domains,apiEps,cdnUrls);else html+=renderFlatView(allEps,apiEps,cdnUrls);html+='</div></div>';html+='<div class="jr" id="eeRaw"><div class="cb" style="max-height:40vh;overflow:auto;margin-top:8px"><button class="cp" onclick="copyText(JSON.stringify(eeCurrentData.data,null,2))">copy</button>'+esc(JSON.stringify(data,null,2))+'</div></div>';el.innerHTML=html;}
+function renderDomainView(domains,apiEps,cdnUrls){let html='';domains.forEach(([domain,eps],di)=>{const hasApi=eps.some(u=>apiEps.includes(u)),hasCdn=eps.some(u=>cdnUrls.includes(u)),isOpen=di<3;html+='<div class="ee-domain-group" data-domain="'+esc(domain.toLowerCase())+'"><div class="ee-domain-head" onclick="togDomain(this)"><span class="ee-domain-arrow'+(isOpen?' open':'')+'">&#9654;</span><span class="ee-domain-name">'+esc(domain)+'</span><span class="ee-domain-tags">';if(hasApi)html+='<span class="ee-tag ee-tag-api">API</span>';if(hasCdn)html+='<span class="ee-tag ee-tag-cdn">CDN</span>';html+='</span><span class="ee-domain-count">'+eps.length+'</span></div><div class="ee-domain-body'+(isOpen?' open':'')+'">';eps.forEach(ep=>{const type=classifyUrl(ep,apiEps,cdnUrls),tag=type==='api'?'<span class="ee-tag ee-tag-api">API</span>':type==='cdn'?'<span class="ee-tag ee-tag-cdn">CDN</span>':'';let displayUrl=ep;try{if(!ep.startsWith('/')){const u=new URL(ep);displayUrl=u.pathname+u.search+u.hash||'/';}}catch{}html+='<div class="ee-domain-ep" data-url="'+esc(ep.toLowerCase())+'">'+tag+'<span class="ee-url-path" title="'+esc(ep)+'">'+esc(displayUrl)+'</span><button class="ee-copy-btn" onclick="event.stopPropagation();copyText(\''+esc(ep).replace(/'/g,"\\'")+'\')">⧉</button></div>';});html+='</div></div>';});return html;}
+function renderFlatView(allEps,apiEps,cdnUrls){let html='';allEps.forEach(ep=>{const type=classifyUrl(ep,apiEps,cdnUrls),tagHtml=type==='api'?'<span class="ee-tag ee-tag-api">API</span>':type==='cdn'?'<span class="ee-tag ee-tag-cdn">CDN</span>':'<span class="ee-tag ee-tag-other">URL</span>';html+='<div class="ee-flat-ep" data-url="'+esc(ep.toLowerCase())+'">'+tagHtml+'<span class="ee-url-text">'+esc(ep)+'</span><button class="ee-copy-btn" onclick="event.stopPropagation();copyText(\''+esc(ep).replace(/'/g,"\\'")+'\')">⧉</button></div>';});return html;}
+function togDomain(h){h.querySelector('.ee-domain-arrow').classList.toggle('open');h.nextElementSibling.classList.toggle('open');}
+function switchEEView(v){eeCurrentView=v;if(eeCurrentData)renderEffortResult(eeCurrentData);}
+function filterEE(q){q=q.toLowerCase();if(eeCurrentView==='domain'){document.querySelectorAll('#eeEndpointsBody .ee-domain-group').forEach(grp=>{const dm=grp.dataset.domain.includes(q);const eps=grp.querySelectorAll('.ee-domain-ep');let any=dm;eps.forEach(ep=>{const m=dm||ep.dataset.url.includes(q);ep.style.display=m?'':'none';if(m)any=true;});grp.style.display=any?'':'none';if(any&&q.length>0){grp.querySelector('.ee-domain-arrow').classList.add('open');grp.querySelector('.ee-domain-body').classList.add('open');}});}else{document.querySelectorAll('#eeEndpointsBody .ee-flat-ep').forEach(el=>{el.style.display=el.dataset.url.includes(q)?'':'none';});}}
+function copyAllEndpoints(){if(!eeCurrentData)return;copyText((eeCurrentData.data.all_endpoints||[]).join('\n'));}
+async function loadEEHistory(){const hist=document.getElementById('eeHistory'),list=document.getElementById('eeHistList');try{const r=await fetch(A+'/api/effort-estimations');if(!r.ok)throw 0;eeServerHistory=await r.json();}catch{eeServerHistory=[];}if(!eeServerHistory.length){hist.style.display='none';return;}hist.style.display='block';list.innerHTML=eeServerHistory.map(h=>{const sc=h.status==='error'?'sb-error':h.status==='running'?'sb-running':'sb-completed',st=h.status==='error'?'error':h.status==='running'?'running':'done',ep=h.endpoint_count||0,api=h.api_endpoint_count||0,fw=h.framework||'—',dt=h.started_at?new Date(h.started_at).toLocaleDateString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'',sl=h.scan_id?'<span class="src-badge src-package" style="font-size:8px">scan</span>':'',dn=h.package_name||h.apk_name||'—';return'<div class="ee-hist-card" onclick="loadEEHistItem(\''+esc(h.job_id)+'\')"><div class="ee-hist-card-top"><span class="ee-hist-pkg">'+esc(dn)+'</span><button class="ee-hist-del" onclick="event.stopPropagation();deleteEEHist(\''+esc(h.job_id)+'\')" title="Delete">✕</button></div><div class="ee-hist-meta"><span class="sb '+sc+'">'+st+'</span><span class="ee-fw-badge" style="font-size:10px;padding:2px 7px">'+esc(fw)+'</span>'+sl+'<span class="ee-hist-date">'+dt+'</span></div><div class="ee-hist-nums"><div class="ee-hist-num"><span class="ee-hist-num-val" style="color:var(--acc)">'+ep+'</span><span class="ee-hist-num-lbl">endpoints</span></div><div class="ee-hist-num"><span class="ee-hist-num-val" style="color:var(--grn)">'+api+'</span><span class="ee-hist-num-lbl">api</span></div><div class="ee-hist-num"><span class="ee-hist-num-val" style="color:var(--org)">'+Math.max(0,ep-api)+'</span><span class="ee-hist-num-lbl">other</span></div></div></div>';}).join('');}
+async function loadEEHistItem(jobId){try{const r=await fetch(A+'/api/effort-estimations/'+jobId);if(!r.ok)throw 0;const job=await r.json();if(job.status==='running'){toast('Job still running...','info');return;}if(job.result)showEEDetail(job);else if(job.error)toast('Job failed: '+job.error,'error');}catch{toast('Failed to load job','error');}}
+async function deleteEEHist(jobId){try{await fetch(A+'/api/effort-estimations/'+jobId,{method:'DELETE'});toast('Deleted','success');loadEEHistory();}catch{toast('Failed to delete','error');}}
+async function genReport(sid,wid){toast('Generating '+wid+' report...','info');try{const r=await fetch(A+'/api/scans/'+sid+'/generate-report/'+wid,{method:'POST'});const d=await r.json();if(r.ok){toast('Report generated','success');loadReports(sid);}else toast(d.error,'error');}catch{toast('Failed','error');}}
+async function loadReports(sid){const rl=document.getElementById('dL');if(!rl)return;rl.innerHTML='';if(!cD||!cD.workflows)return;for(const[wid,wf]of Object.entries(cD.workflows)){if(wf.parent||wf.status!=='completed')continue;const c=document.createElement('div');c.style.cssText='display:flex;gap:8px;align-items:center;margin-bottom:8px';const l=document.createElement('div');l.style.cssText='flex:1;font-size:12px;color:var(--t2);font-family:var(--mono)';l.textContent=wid.replace(/_/g,' ');c.appendChild(l);try{const r=await fetch(A+'/api/scans/'+sid+'/report/'+wid,{method:'HEAD'});if(r.ok){const a=document.createElement('a');a.className='btn btn-s';a.style.cssText='border-color:var(--grn);color:var(--grn);text-decoration:none;padding:4px 10px';a.href='/api/scans/'+sid+'/report/'+wid;a.target='_blank';a.innerHTML='View Report';c.appendChild(a);}else{const g=document.createElement('button');g.className='btn btn-s';g.innerHTML='Generate';g.onclick=()=>genReport(sid,wid);c.appendChild(g);}}catch{}const j=document.createElement('a');j.className='btn btn-s';j.style.cssText='text-decoration:none;padding:4px 10px';j.href='/api/scans/'+sid+'/results/'+wid;j.target='_blank';j.innerHTML='JSON';c.appendChild(j);rl.appendChild(c);}}
+
+async function openDet(id){
+  cur=id;['v-upload','v-scans','v-effort'].forEach(i=>document.getElementById(i).style.display='none');
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('det').classList.add('on');
+  try{cD=await(await fetch(A+'/api/scans/'+id)).json();
+  const srcBadge=cD.source==='package'?'<span class="src-badge src-package" style="margin-right:6px">PKG</span>':'<span class="src-badge src-upload" style="margin-right:6px">FILE</span>';
+  const bBadge=cD.bundle_type&&cD.bundle_type!=='apk'?'<span class="src-badge src-bundle" style="margin-right:6px">'+(cD.bundle_type==='xapk'?'XAPK':'SPLIT APK')+'</span>':'';
+  document.getElementById('dT').innerHTML=srcBadge+bBadge+esc(cD.apk_name)+(cD.package_name?' <span style="font-size:13px;color:var(--t3);font-weight:400">'+esc(cD.package_name)+'</span>':'');
+  document.getElementById('dM').textContent=id+' / '+new Date(cD.created_at).toLocaleString();
+  document.getElementById('dB').innerHTML='<span class="sb sb-'+cD.status+'">'+cD.status+'</span>';
+  const isActive=['running','ready'].includes(cD.status);
+  document.getElementById('dComp').style.display=isActive?'':'none';document.getElementById('dCanc').style.display=isActive?'':'none';document.getElementById('dEffort').style.display='';
+  const wl=document.getElementById('dW');wl.innerHTML='';const ord=[];Object.entries(cD.workflows).forEach(([i,w])=>{if(!w.parent)ord.push([i,w])});const fl=[];ord.forEach(([i,w])=>{fl.push([i,w,false]);Object.entries(cD.workflows).forEach(([c,cw])=>{if(cw.parent===i)fl.push([c,cw,true])})});fl.forEach(([wid,w,ch])=>{const r=document.createElement('div');r.className='wr'+(ch?' ch':'');r.style.cursor='pointer';r.innerHTML='<span class="lb">'+w.label+'</span><div class="pg"><div class="pgf '+w.status+'" style="width:'+(w.progress||0)+'%"></div></div><span class="sb sb-'+w.status+'">'+w.status+'</span>';r.onclick=()=>loadWR(id,wid);wl.appendChild(r);});
+  loadReports(id);await loadAll(id);}catch{toast('Failed to load scan','error');}
+}
+function closeDet(){document.getElementById('det').classList.remove('on');navTo('scans');cur=null;}
+function switchDetTab(tab){['workflows','reports','findings'].forEach(t=>{document.getElementById('tab-'+t).classList.toggle('active',t===tab);document.getElementById('view-'+t).style.display=t===tab?'block':'none';});}
+async function loadAll(id){try{const res=await(await fetch(A+'/api/scans/'+id+'/results')).json();let comp=[];try{const c=await(await fetch(A+'/api/scans/'+id+'/components')).json();if(c.all_findings)comp=c.all_findings}catch{}let all=[...comp];Object.entries(res).forEach(([w,r])=>{extractFindings(r).forEach(f=>{if(f&&typeof f==='object'&&f.severity)all.push(f)})});const seen=new Set();all=all.filter(f=>{const k=f.vuln_id||f.title||JSON.stringify(f).slice(0,100);if(seen.has(k))return false;seen.add(k);return true});renderF(all,res);}catch(e){console.error(e)}}
+function extractFindings(obj){if(!obj||typeof obj!=='object')return[];if(Array.isArray(obj))return obj;if(Array.isArray(obj.findings))return obj.findings;if(obj.data){if(Array.isArray(obj.data))return obj.data;if(typeof obj.data==='object'&&Array.isArray(obj.data.findings))return obj.data.findings;if(typeof obj.data==='object'){for(const k of Object.keys(obj.data)){if(Array.isArray(obj.data[k])&&obj.data[k].length&&obj.data[k][0]?.severity)return obj.data[k];}}}return[];}
+async function loadWR(sid,wid){document.getElementById('rT').textContent=wid.replace(/_/g,' ');switchDetTab('findings');try{if(wid==='component_analysis'){try{const cr=await fetch(A+'/api/scans/'+sid+'/components');if(cr.ok){const cd=await cr.json();if(cd.all_findings&&cd.all_findings.length>0){renderF(cd.all_findings,{component_analysis:cd});return;}}}catch{}let ac=[];for(const ct of['activity','service','receiver','provider']){try{const cr=await fetch(A+'/api/scans/'+sid+'/results/'+ct);if(cr.ok)ac.push(...extractFindings(await cr.json()));}catch{}}if(ac.length>0){renderF(ac,{component_analysis:{combined:true}});return;}document.getElementById('rB').innerHTML='<div class="em"><p>No component findings yet</p></div>';return;}const r=await fetch(A+'/api/scans/'+sid+'/results/'+wid);if(!r.ok){document.getElementById('rB').innerHTML='<div class="em"><p>No results yet</p></div>';return;}const res=await r.json();if(wid==='rasp_ssl'){renderRaspSsl(res);return;}let f=extractFindings(res);if(!f.length)f=extractFindings(res.data);if(!f.length&&res.data&&typeof res.data==='object')f=[res.data];renderF(f,{[wid]:res});}catch{document.getElementById('rB').innerHTML='<div class="em"><p>Error loading results</p></div>';}}
+function renderF(findings,raw){findings=findings.filter(f=>f&&typeof f==='object'&&(f.severity||f.title||f.vuln_id));const body=document.getElementById('rB'),sum=document.getElementById('sS');if(!findings.length){body.innerHTML='<div class="em"><p>No findings</p></div>';sum.innerHTML='';return;}const cnt={CRITICAL:0,HIGH:0,MEDIUM:0,LOW:0,INFO:0};findings.forEach(f=>{const s=(f.severity||'').toUpperCase();if(cnt[s]!==undefined)cnt[s]++});sum.innerHTML=Object.entries(cnt).map(([s,c])=>'<div class="sc"><span class="dot sd-'+s+'"></span><span>'+c+' '+s+'</span></div>').join('');const so={CRITICAL:0,HIGH:1,MEDIUM:2,LOW:3,INFO:4,UNKNOWN:5};findings.sort((a,b)=>(so[(a.severity||'').toUpperCase()]||5)-(so[(b.severity||'').toUpperCase()]||5));body.innerHTML=findings.map((f,i)=>mkC(f,i)).join('');document.getElementById('jC').textContent=JSON.stringify(raw,null,2);}
+function mkC(f,i){const sev=(f.severity||'UNKNOWN').toUpperCase(),title=f.title||f.vuln_id||'Finding #'+(i+1),id='f'+i;let sec='';if(f.description)sec+=mkS('Description',esc(f.description));if(f.component)sec+=mkS('Component','<code>'+esc(f.component)+'</code>'+(f.method?' &rarr; <code>'+esc(f.method)+'</code>':''));if(f.evidence)sec+=mkS('Evidence',mkCB(f.evidence));if(f.data_flow)sec+=mkS('Data Flow',f.data_flow.split('\u2192').map(s=>'<span class="dft">'+esc(s.trim())+'</span>').join(' &rarr; '));if(f.attack_scenario)sec+=mkS('Attack Scenario',esc(f.attack_scenario));if(f.poc)sec+=mkS('PoC',mkCB(f.poc,true));if(f.remediation)sec+=mkS('Remediation',esc(f.remediation));let bd='<span class="bd bd-'+sev+'">'+sev+'</span>';if(f.cwe)bd+='<span class="bd">'+esc(f.cwe)+'</span>';if(f.category)bd+='<span class="bd">'+esc(f.category)+'</span>';if(f.confidence)bd+='<span class="bd">conf: '+esc(f.confidence)+'</span>';if(f.model)bd+='<span class="bd">'+esc(f.alias||f.model)+'</span>';return'<div class="fc"><div class="fch" onclick="tog(\''+id+'\')"><span class="sd sd-'+sev+'"></span><div class="fta"><div class="ftl">'+esc(title)+'</div><div class="fbd">'+bd+'</div></div><span class="fa" id="'+id+'a">&#9660;</span></div><div class="fb" id="'+id+'b">'+sec+'</div></div>';}
+function mkS(l,c){return'<div class="fs"><div class="fsl">'+l+'</div><div class="fst">'+c+'</div></div>';}
+function mkCB(t,cp){const id='c'+Math.random().toString(36).slice(2,8);return'<div class="cb" id="'+id+'">'+(cp?'<button class="cp" onclick="cpC(\''+id+'\')">copy</button>':'')+esc(t)+'</div>';}
+function tog(id){document.getElementById(id+'b').classList.toggle('open');document.getElementById(id+'a').classList.toggle('open')}
+function cpC(id){navigator.clipboard.writeText(document.getElementById(id).textContent.replace('copy','').trim());toast('Copied','success')}
+function renderRaspSsl(res){const body=document.getElementById('rB'),sum=document.getElementById('sS');sum.innerHTML='';const data=res.data||res;if(!data||!data.summary){body.innerHTML='<div class="em"><p>No RASP/SSL data</p></div>';return;}const s=data.summary,rasp=data.rasp||{};let html='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px">';html+=`<div style="background:var(--bg0);border:1px solid var(--bdr);border-left:3px solid ${s.ssl_pinning_detected?'var(--grn)':'var(--red)'};border-radius:var(--r);padding:16px"><div style="font-size:10px;color:var(--t3);text-transform:uppercase;font-family:var(--mono);margin-bottom:6px">SSL Pinning</div><div style="font-size:24px;font-weight:700;color:${s.ssl_pinning_detected?'var(--grn)':'var(--red)'}">${s.ssl_pinning_detected?'ENABLED':'DISABLED'}</div></div>`;const rc=s.rasp_level==='HIGH'?'var(--grn)':s.rasp_level==='MODERATE'?'var(--org)':'var(--red)';html+=`<div style="background:var(--bg0);border:1px solid var(--bdr);border-left:3px solid ${rc};border-radius:var(--r);padding:16px"><div style="font-size:10px;color:var(--t3);text-transform:uppercase;font-family:var(--mono);margin-bottom:6px">RASP Level</div><div style="font-size:24px;font-weight:700;color:${rc}">${s.rasp_level||'NONE'}</div><div style="font-size:11px;color:var(--t3);margin-top:4px">Score: ${s.rasp_score||0}/5</div></div>`;html+='</div>';if(s.rasp_checks){html+='<div style="background:var(--bg0);border:1px solid var(--bdr);border-radius:var(--r);padding:16px;margin-bottom:12px"><div style="font-size:13px;font-weight:700;margin-bottom:12px;color:var(--fl)">RASP Checks</div><div style="display:grid;gap:8px">';Object.entries(s.rasp_checks).forEach(([ck,en])=>{const ic=en?'✓':'✗',cl=en?'var(--grn)':'var(--t3)',fl=rasp[ck]||[];html+=`<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg1);border-radius:6px"><span style="font-size:12px">${ck.replace(/_/g,' ').toUpperCase()}</span><div style="display:flex;align-items:center;gap:8px">${fl.length>0?'<span style="font-size:10px;color:var(--t3);font-family:var(--mono)">'+fl.length+'</span>':''}<span style="font-size:16px;font-weight:700;color:${cl}">${ic}</span></div></div>`;});html+='</div></div>';}body.innerHTML=html;document.getElementById('jC').textContent=JSON.stringify(res,null,2);}
+function resetUpload(){up=null;document.getElementById('wp').classList.remove('on');document.getElementById('wl').innerHTML='';document.getElementById('up').classList.remove('on');document.getElementById('ubf').style.width='0';document.getElementById('ubf').style.background='var(--acc)';document.getElementById('us').textContent='';fi.value='';document.getElementById('effortStatus').style.display='none';}
+async function restore(){try{const sc=await(await fetch(A+'/api/scans')).json();const run=sc.find(s=>s.status==='running'||s.status==='ready');if(run){const full=await(await fetch(A+'/api/scans/'+run.scan_id)).json();up={scan_id:run.scan_id,apk_path:full.apk_path,apk_name:full.apk_name,decompiled_path:full.decompiled_path};showWP(up);connectSSE(run.scan_id);}}catch{}}
+loadHealth();restore();setInterval(loadHealth,30000);
+</script>
+</body>
+</html>

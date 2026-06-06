@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mobile Tower · Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg0:#07070d;--bg1:#0f0f18;--bg2:#161622;--bg3:#1c1c2e;
+  --bdr:#1e1e30;--bdr2:#2a2a42;--bdr3:#363658;
+  --t1:#e8e8f0;--t2:#8888a8;--t3:#484868;
+  --acc:#6ee7b7;--acc2:#34d399;--accg:rgba(110,231,183,.1);
+  --red:#f87171;--redb:rgba(248,113,113,.08);--redbr:rgba(248,113,113,.2);
+  --org:#fbbf24;--orgb:rgba(251,191,36,.08);
+  --blu:#60a5fa;--blub:rgba(96,165,250,.08);--blubr:rgba(96,165,250,.2);
+  --mono:'JetBrains Mono',monospace;--body:'DM Sans',sans-serif;--head:'Space Grotesk',sans-serif;
+  --r:7px;--rl:11px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg0);color:var(--t1);font-family:var(--body);font-size:14px;line-height:1.6;overflow:hidden}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:3px}
+
+/* ── Topbar ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:52px;border-bottom:1px solid var(--bdr);background:var(--bg1);flex-shrink:0}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.topbar-logo{width:9px;height:9px;background:var(--acc);border-radius:50%;box-shadow:0 0 10px var(--acc);animation:glow 2s infinite;flex-shrink:0}
+@keyframes glow{0%,100%{box-shadow:0 0 6px var(--acc)}50%{box-shadow:0 0 16px var(--acc)}}
+.topbar-title{font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:.4px}
+.topbar-title span{color:var(--t3);font-weight:400}
+.sse-badge{display:none;align-items:center;gap:4px;font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:20px;background:var(--accg);color:var(--acc2);border:1px solid rgba(110,231,183,.2)}
+.sse-badge.show{display:inline-flex}
+.sse-dot{width:5px;height:5px;border-radius:50%;background:var(--acc2);animation:pulse .8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.health-chip{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;color:var(--t2);padding:4px 10px;border-radius:5px;border:1px solid var(--bdr);background:var(--bg0)}
+.health-dot{width:6px;height:6px;border-radius:50%;background:var(--acc);animation:pulse 2s infinite;flex-shrink:0}
+.health-dot.bad{background:var(--red);animation:none}
+.topbar-link{font-family:var(--mono);font-size:11px;color:var(--t3);text-decoration:none;padding:4px 10px;border:1px solid var(--bdr);border-radius:5px;background:transparent;transition:all .15s}
+.topbar-link:hover{color:var(--t1);border-color:var(--bdr2)}
+
+/* ── App shell ── */
+.shell{display:flex;flex-direction:column;height:100vh}
+.body{display:flex;flex:1;overflow:hidden}
+
+/* ── Left sidebar ── */
+.sidebar{width:300px;min-width:300px;border-right:1px solid var(--bdr);background:var(--bg1);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden}
+.sidebar-section{padding:16px;border-bottom:1px solid var(--bdr)}
+.sec-title{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--t3);margin-bottom:10px}
+
+/* ── Right main ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* ── Scan list panel ── */
+.scan-list-panel{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.scan-list-toolbar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--bdr);flex-shrink:0;background:var(--bg1)}
+.search-box{flex:1;padding:8px 12px;border-radius:var(--r);border:1px solid var(--bdr);background:var(--bg0);color:var(--t1);font-family:var(--mono);font-size:12px;outline:none;transition:border-color .2s}
+.search-box:focus{border-color:var(--acc)}
+.search-box::placeholder{color:var(--t3)}
+
+/* ── Bulk action bar ── */
+.bulk-bar{display:none;align-items:center;gap:10px;padding:10px 16px;background:rgba(239,68,68,.06);border-bottom:1px solid rgba(239,68,68,.15);flex-shrink:0}
+.bulk-bar.show{display:flex}
+.bulk-count{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--red)}
+.bulk-sep{flex:1}
+
+/* ── Scan table ── */
+.scan-table-wrap{flex:1;overflow-y:auto}
+.scan-table{width:100%;border-collapse:collapse}
+.scan-table th{padding:9px 12px;text-align:left;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--t3);border-bottom:1px solid var(--bdr);background:var(--bg1);position:sticky;top:0;z-index:1;font-weight:600;white-space:nowrap}
+.scan-table th.th-check{width:36px;padding-left:16px}
+.scan-table td{padding:10px 12px;border-bottom:1px solid var(--bdr);vertical-align:middle}
+.scan-table td:first-child{padding-left:16px}
+.scan-row{cursor:pointer;transition:background .1s}
+.scan-row:hover{background:var(--bg2)}
+.scan-row.active-row{background:rgba(99,102,241,.07);border-left:2px solid #6366f1}
+.scan-row.selected{background:rgba(239,68,68,.04)}
+.scan-row td{line-height:1.3}
+
+/* ── Table checkbox ── */
+.cb-wrap{display:flex;align-items:center}
+input[type=checkbox]{width:14px;height:14px;accent-color:var(--red);cursor:pointer;border-radius:3px;flex-shrink:0}
+
+/* ── Scan name cell ── */
+.scan-apk{font-size:13px;font-weight:600;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;display:block}
+.scan-pkg{font-family:var(--mono);font-size:10px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;display:block;margin-top:1px}
+.scan-date{font-family:var(--mono);font-size:11px;color:var(--t3);white-space:nowrap}
+
+/* ── Status badge ── */
+.sbadge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:4px;font-size:10px;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+.sb-running{background:var(--blub);color:var(--blu)}
+.sb-completed{background:var(--accg);color:var(--acc2)}
+.sb-error{background:var(--redb);color:var(--red)}
+.sb-queued{background:rgba(255,255,255,.04);color:var(--t3)}
+.sb-cancelled{background:rgba(255,255,255,.03);color:var(--t3)}
+.status-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.dot-running{background:var(--blu);box-shadow:0 0 4px var(--blu);animation:pulse .8s infinite}
+.dot-completed{background:var(--acc2)}
+.dot-error{background:var(--red)}
+.dot-queued,.dot-cancelled{background:var(--t3)}
+
+/* ── Empty/loading state ── */
+.table-state{text-align:center;padding:60px 20px;color:var(--t3)}
+.table-state h3{font-family:var(--head);font-size:15px;color:var(--t2);margin-bottom:5px}
+.table-state p{font-size:12px}
+.table-state-icon{font-size:36px;display:block;margin-bottom:12px;opacity:.35}
+
+/* ── Detail panel (right side, when scan loaded) ── */
+.detail-panel{width:380px;min-width:380px;border-left:1px solid var(--bdr);background:var(--bg1);display:flex;flex-direction:column;overflow:hidden;transition:transform .2s}
+.detail-panel.hidden{display:none}
+.detail-header{padding:14px 16px;border-bottom:1px solid var(--bdr);flex-shrink:0}
+.detail-apk-name{font-family:var(--head);font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+.detail-scan-id{font-family:var(--mono);font-size:10px;color:var(--t3)}
+.detail-status-row{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.detail-actions{display:flex;gap:5px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--bdr);flex-shrink:0}
+.detail-close{background:none;border:none;color:var(--t3);cursor:pointer;font-size:16px;padding:2px 4px;line-height:1;border-radius:4px;transition:color .15s;margin-left:auto}
+.detail-close:hover{color:var(--t1)}
+.detail-wf-wrap{flex:1;overflow-y:auto;padding:12px}
+
+/* ── Workflow cards ── */
+.wf-card{background:var(--bg2);border:1px solid var(--bdr);border-radius:var(--r);padding:11px 14px;display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;margin-bottom:5px;transition:border-color .15s}
+.wf-card:hover{border-color:var(--bdr2)}
+.wf-card:last-child{margin-bottom:0}
+.wf-card.child{margin-left:20px;border-left:2px solid var(--bdr3)}
+.wf-info{min-width:0}
+.wf-label{font-family:var(--mono);font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf-detail{font-size:10px;color:var(--t2);display:flex;align-items:center;gap:6px;margin-top:2px}
+.wf-prog-bar{width:56px;height:3px;background:var(--bg0);border-radius:2px;overflow:hidden;flex-shrink:0}
+.wf-prog-fill{height:100%;border-radius:2px;background:var(--blu);transition:width .4s}
+.wf-prog-fill.done{background:var(--acc2)}.wf-prog-fill.err{background:var(--red)}
+.wf-badge{font-family:var(--mono);font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;text-transform:uppercase;letter-spacing:.4px;min-width:64px;text-align:center;flex-shrink:0}
+.wb-queued{background:rgba(255,255,255,.04);color:var(--t3)}
+.wb-running{background:var(--blub);color:var(--blu)}
+.wb-completed{background:var(--accg);color:var(--acc2)}
+.wb-error{background:var(--redb);color:var(--red)}
+.wb-cancelled{background:rgba(255,255,255,.03);color:var(--t3)}
+
+/* ── Acquire steps ── */
+.acq-steps{display:flex;gap:4px;align-items:center;margin:8px 0}
+.step-dot{width:7px;height:7px;border-radius:50%;background:var(--bdr2);flex-shrink:0;transition:background .3s}
+.step-dot.active{background:var(--blu);box-shadow:0 0 5px var(--blu)}
+.step-dot.done{background:var(--acc)}.step-dot.err{background:var(--red)}
+.step-lbl{font-family:var(--mono);font-size:9px;color:var(--t3);padding:0 3px}
+.step-lbl.active{color:var(--blu)}.step-lbl.done{color:var(--acc)}.step-lbl.err{color:var(--red)}
+.acq-msg{font-family:var(--mono);font-size:11px;color:var(--t2);margin-top:4px}
+.acq-msg.ok{color:var(--acc)}.acq-msg.err{color:var(--red)}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:var(--r);border:1px solid var(--bdr);background:var(--bg2);color:var(--t1);font-size:11px;font-family:var(--body);font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--bg3);border-color:var(--bdr2)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-xs{padding:4px 9px;font-size:10px}
+.btn-green{background:var(--accg);color:var(--acc2);border-color:rgba(110,231,183,.2)}
+.btn-green:hover:not(:disabled){background:rgba(110,231,183,.15);border-color:var(--acc)}
+.btn-blue{background:var(--blub);color:var(--blu);border-color:var(--blubr)}
+.btn-blue:hover:not(:disabled){background:rgba(96,165,250,.12);border-color:var(--blu)}
+.btn-red{background:var(--redb);color:var(--red);border-color:var(--redbr)}
+.btn-red:hover:not(:disabled){background:rgba(248,113,113,.12);border-color:var(--red)}
+.btn-amber{background:var(--orgb);color:var(--org);border-color:rgba(251,191,36,.2)}
+.btn-amber:hover:not(:disabled){background:rgba(251,191,36,.12);border-color:var(--org)}
+.spinner{display:inline-block;width:10px;height:10px;border:2px solid rgba(255,255,255,.2);border-top-color:currentColor;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Toast ── */
+.toast-container{position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.toast{padding:9px 14px;border-radius:var(--r);font-size:12px;font-family:var(--mono);animation:tIn .2s ease-out;border:1px solid;pointer-events:all;display:flex;align-items:center;gap:7px;max-width:300px}
+.toast-ok{background:rgba(110,231,183,.1);color:var(--acc2);border-color:rgba(110,231,183,.25)}
+.toast-err{background:var(--redb);color:var(--red);border-color:var(--redbr)}
+.toast-info{background:var(--blub);color:var(--blu);border-color:var(--blubr)}
+@keyframes tIn{from{transform:translateX(40px);opacity:0}to{transform:translateX(0);opacity:1}}
+.toast.leaving{animation:tOut .2s ease-in forwards}
+@keyframes tOut{to{transform:translateX(40px);opacity:0}}
+
+/* ── Modal ── */
+dialog{background:var(--bg2);border:1px solid var(--bdr2);border-radius:var(--rl);color:var(--t1);padding:0;max-width:420px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+dialog::backdrop{background:rgba(0,0,0,.65);backdrop-filter:blur(4px)}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:9px}
+.modal-icon{font-size:17px}
+.modal-title{font-family:var(--head);font-size:15px;font-weight:700}
+.modal-body{padding:16px 20px;font-size:13px;color:var(--t2);line-height:1.65}
+.modal-body strong{color:var(--t1)}
+.modal-footer{padding:12px 20px;border-top:1px solid var(--bdr);display:flex;justify-content:flex-end;gap:8px}
+
+/* ── Sidebar filter list ── */
+.sf-list{display:flex;flex-direction:column;gap:1px}
+.sf-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--r);cursor:pointer;transition:background .12s;user-select:none}
+.sf-item:hover{background:var(--bg2)}
+.sf-item.active{background:var(--bg2);border-left:2px solid var(--acc2);padding-left:8px}
+.sf-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sf-label{flex:1;font-size:12px;font-weight:500;color:var(--t2)}
+.sf-item.active .sf-label{color:var(--t1);font-weight:600}
+.sf-count{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--t3);background:var(--bg3);padding:1px 7px;border-radius:10px;min-width:28px;text-align:center;border:1px solid var(--bdr)}
+.sf-item.active .sf-count{color:var(--acc2);border-color:rgba(110,231,183,.2);background:var(--accg)}
+
+/* ── Misc ── */
+.scan-count-label{font-family:var(--mono);font-size:11px;color:var(--t3);padding:0 4px;white-space:nowrap}
+.txt-input{width:100%;padding:9px 12px;border-radius:var(--r);border:1px solid var(--bdr);background:var(--bg0);color:var(--t1);font-family:var(--mono);font-size:13px;outline:none;transition:border-color .2s}
+.txt-input:focus{border-color:var(--acc)}
+.txt-input::placeholder{color:var(--t3)}
+
+/* ── Main tabs ── */
+.main-tabs{display:flex;gap:0;border-bottom:1px solid var(--bdr);background:var(--bg1);flex-shrink:0;padding:0 16px}
+.main-tab{padding:12px 18px;border:none;background:none;cursor:pointer;font-size:12px;font-weight:600;color:var(--t3);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;font-family:var(--head);letter-spacing:-.1px;display:flex;align-items:center;gap:6px}
+.main-tab:hover{color:var(--t1)}
+.main-tab.active{color:var(--acc2);border-bottom-color:var(--acc2)}
+.main-tab-panel{display:none;flex:1;flex-direction:column;overflow:hidden}
+.main-tab-panel.active{display:flex}
+
+/* ── n8n Monitor ── */
+.n8n-panel{flex:1;overflow-y:auto;padding:16px}
+.n8n-section{margin-bottom:24px}
+.n8n-section-title{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--t3);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.n8n-section-title span{flex:1;height:1px;background:var(--bdr)}
+
+/* ── Execution table ── */
+.exec-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.exec-filter-btn{padding:4px 10px;border-radius:20px;font-size:10px;font-family:var(--mono);font-weight:600;cursor:pointer;border:1px solid var(--bdr);background:var(--bg2);color:var(--t3);transition:all .15s}
+.exec-filter-btn:hover{color:var(--t1)}
+.exec-filter-btn.ef-all.active{background:var(--accg);color:var(--acc2);border-color:rgba(110,231,183,.25)}
+.exec-filter-btn.ef-success.active{background:var(--accg);color:var(--acc2);border-color:rgba(110,231,183,.25)}
+.exec-filter-btn.ef-error.active{background:var(--redb);color:var(--red);border-color:var(--redbr)}
+.exec-filter-btn.ef-running.active{background:var(--blub);color:var(--blu);border-color:var(--blubr)}
+.exec-filter-btn.ef-waiting.active{background:var(--orgb);color:var(--org);border-color:rgba(251,191,36,.2)}
+.exec-wf-select{padding:5px 10px;border-radius:var(--r);border:1px solid var(--bdr);background:var(--bg0);color:var(--t1);font-family:var(--mono);font-size:11px;outline:none;cursor:pointer;max-width:200px}
+.exec-wf-select:focus{border-color:var(--acc)}
+.exec-wf-select option{background:var(--bg2)}
+.exec-sep{flex:1}
+.exec-last-updated{font-family:var(--mono);font-size:10px;color:var(--t3)}
+
+.exec-table-wrap{background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden}
+.exec-table{width:100%;border-collapse:collapse}
+.exec-table th{padding:9px 12px;text-align:left;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--t3);border-bottom:1px solid var(--bdr);background:var(--bg2);font-weight:600;white-space:nowrap}
+.exec-table td{padding:9px 12px;border-bottom:1px solid var(--bdr);font-size:12px;vertical-align:middle}
+.exec-table tr:last-child td{border-bottom:none}
+.exec-table tr:hover td{background:var(--bg2)}
+.exec-table tr.et-error td{border-left:2px solid var(--red)}
+.exec-table tr.et-running td{border-left:2px solid var(--blu)}
+.exec-row-click{cursor:pointer}
+
+.exec-status{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:3px;font-size:10px;font-family:var(--mono);font-weight:700;text-transform:uppercase}
+.es-success{background:var(--accg);color:var(--acc2)}
+.es-error{background:var(--redb);color:var(--red)}
+.es-running{background:var(--blub);color:var(--blu)}
+.es-waiting{background:var(--orgb);color:var(--org)}
+.es-crashed{background:var(--redb);color:var(--red)}
+
+.exec-wf-name{font-family:var(--mono);font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.exec-err-preview{font-family:var(--mono);font-size:10px;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;margin-top:2px}
+.exec-time{font-family:var(--mono);font-size:10px;color:var(--t3);white-space:nowrap}
+.exec-dur{font-family:var(--mono);font-size:10px;color:var(--t2);white-space:nowrap}
+
+/* ── Execution detail drawer ── */
+.exec-detail-drawer{position:fixed;right:0;top:52px;bottom:0;width:480px;background:var(--bg2);border-left:1px solid var(--bdr2);z-index:100;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s;box-shadow:-8px 0 32px rgba(0,0,0,.5)}
+.exec-detail-drawer.open{transform:translateX(0)}
+.exec-drawer-header{padding:14px 18px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.exec-drawer-title{font-family:var(--head);font-size:14px;font-weight:700;flex:1}
+.exec-drawer-close{background:none;border:none;color:var(--t3);cursor:pointer;font-size:18px;padding:2px;transition:color .15s}
+.exec-drawer-close:hover{color:var(--t1)}
+.exec-drawer-body{flex:1;overflow-y:auto;padding:16px}
+.exec-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.exec-meta-cell{background:var(--bg3);border:1px solid var(--bdr);border-radius:var(--r);padding:10px 12px}
+.exec-meta-label{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:var(--t3);margin-bottom:3px}
+.exec-meta-val{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--t1);word-break:break-all}
+.exec-error-box{background:rgba(248,113,113,.06);border:1px solid var(--redbr);border-radius:var(--r);padding:12px 14px;margin-bottom:14px}
+.exec-error-box-title{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--red);margin-bottom:6px}
+.exec-error-msg{font-family:var(--mono);font-size:11px;color:var(--red);white-space:pre-wrap;word-break:break-all;line-height:1.6}
+.exec-data-section{margin-bottom:14px}
+.exec-data-label{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--t3);margin-bottom:6px}
+.exec-code{background:var(--bg0);border:1px solid var(--bdr);border-radius:var(--r);padding:10px 12px;font-family:var(--mono);font-size:10px;line-height:1.6;overflow-x:auto;white-space:pre;color:#86efac;max-height:220px;overflow-y:auto}
+
+@media(max-width:900px){
+  .detail-panel{position:fixed;top:52px;right:0;bottom:0;z-index:50;box-shadow:-4px 0 24px rgba(0,0,0,.5)}
+  .sidebar{width:260px;min-width:260px}
+  .exec-detail-drawer{width:100%}
+}
+@media(max-width:640px){.sidebar{display:none}}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo"></div>
+      <div class="topbar-title">MOBILE TOWER <span>/ admin</span></div>
+      <div class="sse-badge" id="sseBadge"><span class="sse-dot"></span> LIVE</div>
+    </div>
+    <div class="topbar-right">
+      <div class="health-chip"><div class="health-dot" id="healthDot"></div><span id="healthText">connecting…</span></div>
+      <a href="/" class="topbar-link">&#8592; Main App</a>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="body">
+
+    <!-- Left sidebar -->
+    <div class="sidebar">
+
+      <!-- Acquire package -->
+      <div class="sidebar-section">
+        <div class="sec-title">Acquire Package</div>
+        <div style="display:flex;gap:7px;margin-bottom:10px">
+          <input class="txt-input" type="text" id="pkgInput" placeholder="com.example.app" spellcheck="false" autocomplete="off" style="font-size:12px;padding:8px 11px">
+          <button class="btn btn-blue" id="btnAcquire" onclick="startAcquire()" style="flex-shrink:0">Download</button>
+        </div>
+        <div id="acquireProgress" style="display:none">
+          <div class="acq-steps" id="acquireSteps"></div>
+          <div class="acq-msg" id="acquireMsg"></div>
+          <button class="btn btn-green" id="btnLoadAcquired" style="display:none;margin-top:8px;width:100%" onclick="loadAcquiredScan()">Load Scan &#8594;</button>
+        </div>
+      </div>
+
+      <!-- Filter by status -->
+      <div class="sidebar-section" style="padding-bottom:8px">
+        <div class="sec-title">Scans</div>
+        <div class="sf-list" id="statusFilters">
+          <div class="sf-item active" data-filter="all" onclick="setStatusFilter('all')">
+            <span class="sf-dot" style="background:var(--t3)"></span>
+            <span class="sf-label">All scans</span>
+            <span class="sf-count" id="cnt-all">—</span>
+          </div>
+          <div class="sf-item" data-filter="running" onclick="setStatusFilter('running')">
+            <span class="sf-dot" style="background:var(--blu);animation:pulse .8s infinite"></span>
+            <span class="sf-label">Running</span>
+            <span class="sf-count" id="cnt-running">—</span>
+          </div>
+          <div class="sf-item" data-filter="completed" onclick="setStatusFilter('completed')">
+            <span class="sf-dot" style="background:var(--acc2)"></span>
+            <span class="sf-label">Completed</span>
+            <span class="sf-count" id="cnt-completed">—</span>
+          </div>
+          <div class="sf-item" data-filter="error" onclick="setStatusFilter('error')">
+            <span class="sf-dot" style="background:var(--red)"></span>
+            <span class="sf-label">Error</span>
+            <span class="sf-count" id="cnt-error">—</span>
+          </div>
+          <div class="sf-item" data-filter="cancelled" onclick="setStatusFilter('cancelled')">
+            <span class="sf-dot" style="background:var(--t3)"></span>
+            <span class="sf-label">Cancelled</span>
+            <span class="sf-count" id="cnt-cancelled">—</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Main: tabs + content -->
+    <div class="main">
+      <!-- Tab bar -->
+      <div class="main-tabs">
+        <button class="main-tab active" id="tab-scans" onclick="switchTab('scans')">&#9776; Scans</button>
+        <button class="main-tab" id="tab-n8n" onclick="switchTab('n8n')">&#9881; n8n Monitor</button>
+      </div>
+
+      <!-- Tab: Scans -->
+      <div class="main-tab-panel active" id="panel-scans">
+      <div class="scan-list-panel">
+
+        <!-- Toolbar -->
+        <div class="scan-list-toolbar">
+          <input class="search-box" type="text" id="searchBox" placeholder="Search scans by name or package…" oninput="filterScans(this.value)">
+          <span class="scan-count-label" id="countLabel"></span>
+          <button class="btn" onclick="loadAllScans()" title="Refresh">&#8635;</button>
+        </div>
+
+        <!-- Bulk action bar (shows when items checked) -->
+        <div class="bulk-bar" id="bulkBar">
+          <span class="bulk-count" id="bulkCount">0 selected</span>
+          <span class="bulk-sep"></span>
+          <button class="btn btn-xs" onclick="selectAll()">Select All</button>
+          <button class="btn btn-xs" onclick="clearSelection()">Clear</button>
+          <button class="btn btn-red btn-xs" onclick="deleteSelected()">&#10005; Delete Selected</button>
+        </div>
+
+        <!-- Table -->
+        <div class="scan-table-wrap">
+          <table class="scan-table">
+            <thead>
+              <tr>
+                <th class="th-check"><input type="checkbox" id="checkAll" onchange="toggleAll(this.checked)" title="Select all"></th>
+                <th>Scan / Package</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="scanTableBody">
+              <tr><td colspan="5"><div class="table-state"><span class="table-state-icon">&#8635;</span><h3>Loading scans…</h3></div></td></tr>
+            </tbody>
+          </table>
+        </div><!-- end scan-table-wrap -->
+      </div><!-- end scan-list-panel -->
+      </div><!-- end panel-scans -->
+
+      <!-- Tab: n8n Monitor -->
+      <div class="main-tab-panel" id="panel-n8n">
+        <div class="n8n-panel" id="n8nPanel">
+
+          <!-- Toolbar -->
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+            <div style="font-family:var(--head);font-size:15px;font-weight:700">n8n Monitor</div>
+            <div style="flex:1"></div>
+            <span id="n8nLastUpdated" style="font-family:var(--mono);font-size:10px;color:var(--t3)"></span>
+            <button class="btn btn-xs" onclick="loadN8nData()">&#8635; Refresh</button>
+            <button class="btn btn-xs" id="autoRefreshBtn" onclick="toggleAutoRefresh()" style="color:var(--t3)">Auto-refresh: OFF</button>
+          </div>
+
+          <!-- Execution History -->
+          <div class="n8n-section">
+            <div class="n8n-section-title">Recent Executions <span></span></div>
+            <div class="exec-toolbar">
+              <button class="exec-filter-btn ef-all active" onclick="setExecFilter('all')">All</button>
+              <button class="exec-filter-btn ef-running" onclick="setExecFilter('running')">Running</button>
+              <button class="exec-filter-btn ef-success" onclick="setExecFilter('success')">Success</button>
+              <button class="exec-filter-btn ef-error" onclick="setExecFilter('error')">Failed</button>
+              <button class="exec-filter-btn ef-waiting" onclick="setExecFilter('waiting')">Waiting</button>
+              <select class="exec-wf-select" id="execWfFilter" onchange="loadExecData()">
+                <option value="">All workflows</option>
+              </select>
+              <span class="exec-sep"></span>
+              <span class="exec-last-updated" id="execCount"></span>
+            </div>
+            <div class="exec-table-wrap">
+              <table class="exec-table">
+                <thead>
+                  <tr>
+                    <th style="width:22px">#</th>
+                    <th>Workflow</th>
+                    <th>Status</th>
+                    <th>Duration</th>
+                    <th>Started</th>
+                    <th>Error</th>
+                  </tr>
+                </thead>
+                <tbody id="execTableBody">
+                  <tr><td colspan="6" style="padding:32px;text-align:center;color:var(--t3);font-family:var(--mono);font-size:12px">Loading executions…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div><!-- end panel-n8n -->
+
+    </div><!-- end .main -->
+
+    <!-- Execution detail drawer -->
+    <div class="exec-detail-drawer" id="execDrawer">
+      <div class="exec-drawer-header">
+        <div class="exec-drawer-title" id="drawerTitle">Execution Detail</div>
+        <button class="exec-drawer-close" onclick="closeExecDrawer()">&#10005;</button>
+      </div>
+      <div class="exec-drawer-body" id="drawerBody">
+        <div style="color:var(--t3);font-size:12px;font-family:var(--mono)">Loading…</div>
+      </div>
+    </div>
+
+    <!-- Detail panel (right side) -->
+    <div class="detail-panel hidden" id="detailPanel">
+      <div class="detail-header">
+        <div style="display:flex;align-items:flex-start;gap:8px">
+          <div style="flex:1;min-width:0">
+            <div class="detail-apk-name" id="detailName">—</div>
+            <div class="detail-scan-id" id="detailId">—</div>
+          </div>
+          <button class="detail-close" onclick="closeDetail()" title="Close">&#10005;</button>
+        </div>
+        <div class="detail-status-row">
+          <div class="sbadge sb-queued" id="detailBadge">—</div>
+          <div id="detailSseLive" style="display:none">
+            <span class="sse-badge show"><span class="sse-dot"></span> LIVE</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="detail-actions">
+        <button class="btn btn-green btn-xs" onclick="triggerAll()">&#9654; All</button>
+        <button class="btn btn-amber btn-xs" onclick="forceComplete()">&#10003; Complete</button>
+        <button class="btn btn-xs" onclick="refreshScan()">&#8635;</button>
+        <button class="btn btn-red btn-xs" onclick="cancelScan()">&#9632; Cancel</button>
+        <button class="btn btn-red btn-xs" onclick="deleteScanDetail()">&#10005; Delete</button>
+      </div>
+
+      <!-- Workflows -->
+      <div class="detail-wf-wrap" id="wfGrid">
+        <div class="table-state" style="padding:40px 20px"><span class="table-state-icon">&#9776;</span><h3>No scan loaded</h3></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="tc"></div>
+
+<!-- Confirm modal -->
+<dialog id="confirmModal">
+  <div class="modal-header">
+    <span class="modal-icon" id="modalIcon">&#9888;</span>
+    <span class="modal-title" id="modalTitle">Confirm</span>
+  </div>
+  <div class="modal-body" id="modalBody"></div>
+  <div class="modal-footer">
+    <button class="btn" onclick="document.getElementById('confirmModal').close('cancel')">Cancel</button>
+    <button class="btn btn-red" id="modalConfirmBtn" onclick="document.getElementById('confirmModal').close('confirm')">Confirm</button>
+  </div>
+</dialog>
+
+<script>
+const API = window.location.origin;
+let allScans = [], filteredScans = [], selectedIds = new Set();
+let currentScanId = null, currentScan = null;
+let statusFilter = 'all', searchQuery = '';
+let sse = null, sseReconnDelay = 2000;
+let acquireId = null, acquirePollTimer = null, acquiredScanId = null;
+const _toasts = [];
+
+const STEPS = ['downloading','extracting','decompiling','creating_scan','done'];
+const STEP_LABELS = {downloading:'Downloading',extracting:'Extracting',decompiling:'Decompiling',creating_scan:'Creating scan',done:'Done'};
+
+/* ── Toast ── */
+function toast(m, t='info'){
+  if(_toasts.length>=3){const old=_toasts.shift();old.el.classList.add('leaving');setTimeout(()=>old.el.remove(),220);}
+  const icons={success:'✓',error:'✕',info:'ℹ',ok:'✓',err:'✕'};
+  const e=document.createElement('div');
+  e.className='toast toast-'+(t==='success'||t==='ok'?'ok':t==='error'||t==='err'?'err':'info');
+  e.innerHTML='<span>'+icons[t||'info']+'</span><span>'+String(m).replace(/</g,'&lt;')+'</span>';
+  document.getElementById('tc').appendChild(e);
+  const entry={el:e};_toasts.push(entry);
+  setTimeout(()=>{e.classList.add('leaving');setTimeout(()=>{e.remove();const i=_toasts.indexOf(entry);if(i>-1)_toasts.splice(i,1);},220);},3500);
+}
+
+function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=String(s);return d.innerHTML;}
+function truncate(s,n){return s&&s.length>n?s.slice(0,n)+'…':s||'';}
+
+/* ── Button loading ── */
+function setBtnLoading(btn,loading,txt){
+  if(!btn)return;
+  if(loading){btn._orig=btn.innerHTML;btn._od=btn.disabled;btn.disabled=true;btn.innerHTML='<span class="spinner"></span>'+(txt||'');}
+  else{btn.disabled=btn._od||false;btn.innerHTML=btn._orig||btn.innerHTML;}
+}
+
+/* ── Confirm modal ── */
+function showConfirm(title, body, label='Confirm', danger=true){
+  return new Promise(resolve=>{
+    document.getElementById('modalTitle').textContent=title;
+    document.getElementById('modalBody').innerHTML=body;
+    document.getElementById('modalIcon').textContent=danger?'⚠':'ℹ';
+    const btn=document.getElementById('modalConfirmBtn');
+    btn.textContent=label;btn.className='btn '+(danger?'btn-red':'btn-green');
+    const modal=document.getElementById('confirmModal');
+    modal.showModal();
+    const h=()=>{resolve(modal.returnValue==='confirm');modal.removeEventListener('close',h);};
+    modal.addEventListener('close',h);
+  });
+}
+
+/* ── Health ── */
+async function checkHealth(){
+  try{
+    const d=await(await fetch(`${API}/health`)).json();
+    document.getElementById('healthText').textContent=d.active_scans+' active / '+d.total_scans+' total';
+    document.getElementById('healthDot').className='health-dot';
+  }catch{
+    document.getElementById('healthText').textContent='offline';
+    document.getElementById('healthDot').className='health-dot bad';
+  }
+}
+checkHealth();setInterval(checkHealth,10000);
+
+/* ── Status filter ── */
+function setStatusFilter(f){
+  statusFilter=f;
+  document.querySelectorAll('#statusFilters .sf-item').forEach(item=>{
+    item.classList.toggle('active', item.dataset.filter===f);
+  });
+  applyFilters();
+}
+
+/* ── Search ── */
+function filterScans(q){searchQuery=q.toLowerCase();applyFilters();}
+
+function applyFilters(){
+  filteredScans=allScans.filter(s=>{
+    if(statusFilter!=='all'&&s.status!==statusFilter)return false;
+    if(searchQuery){
+      const hay=(s.apk_name||'').toLowerCase()+(s.package_name||'').toLowerCase()+(s.scan_id||'').toLowerCase();
+      if(!hay.includes(searchQuery))return false;
+    }
+    return true;
+  });
+  renderTable();
+}
+
+/* ── Load scans ── */
+async function loadAllScans(){
+  document.getElementById('scanTableBody').innerHTML='<tr><td colspan="5"><div class="table-state"><span class="table-state-icon">&#8635;</span><h3>Loading…</h3></div></td></tr>';
+  try{
+    allScans=await(await fetch(`${API}/api/scans`)).json();
+    renderStats();
+    applyFilters();
+  }catch(e){
+    document.getElementById('scanTableBody').innerHTML='<tr><td colspan="5"><div class="table-state"><h3>Failed to load</h3><p>'+esc(e.message)+'</p></div></td></tr>';
+  }
+}
+
+function renderStats(){
+  const cnt={running:0,completed:0,error:0,cancelled:0};
+  allScans.forEach(s=>{if(cnt[s.status]!==undefined)cnt[s.status]++;});
+  // Update count badges in the sidebar filter list
+  const set=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val;};
+  set('cnt-all', allScans.length);
+  set('cnt-running', cnt.running||'0');
+  set('cnt-completed', cnt.completed||'0');
+  set('cnt-error', cnt.error||'0');
+  set('cnt-cancelled', cnt.cancelled||'0');
+}
+
+/* ── Render table ── */
+function renderTable(){
+  const tbody=document.getElementById('scanTableBody');
+  document.getElementById('countLabel').textContent=filteredScans.length+' scan'+(filteredScans.length!==1?'s':'');
+  document.getElementById('checkAll').checked=false;
+
+  if(!filteredScans.length){
+    const msg=allScans.length?'No scans match your filter':'No scans yet';
+    tbody.innerHTML='<tr><td colspan="5"><div class="table-state"><span class="table-state-icon">&#128269;</span><h3>'+msg+'</h3></div></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML=filteredScans.map(s=>{
+    const isActive=s.scan_id===currentScanId;
+    const isSelected=selectedIds.has(s.scan_id);
+    const dt=s.created_at?new Date(s.created_at).toLocaleDateString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+    const dotCls='dot-'+s.status;
+    const badgeCls='sb-'+s.status;
+    const pkgHtml=s.package_name?'<span class="scan-pkg">'+esc(s.package_name)+'</span>':'';
+    return'<tr class="scan-row'+(isActive?' active-row':'')+(isSelected?' selected':'')+'" data-id="'+esc(s.scan_id)+'">'
+      +'<td><div class="cb-wrap"><input type="checkbox" class="row-cb" data-id="'+esc(s.scan_id)+'"'+(isSelected?' checked':'')+' onclick="event.stopPropagation();toggleRow(this)"></div></td>'
+      +'<td onclick="loadScan(\''+esc(s.scan_id)+'\')">'
+        +'<span class="scan-apk" title="'+esc(s.apk_name)+'">'+esc(s.apk_name)+'</span>'+pkgHtml
+      +'</td>'
+      +'<td onclick="loadScan(\''+esc(s.scan_id)+'\')">'
+        +'<span class="sbadge '+badgeCls+'"><span class="status-dot '+dotCls+'"></span>'+esc(s.status)+'</span>'
+      +'</td>'
+      +'<td onclick="loadScan(\''+esc(s.scan_id)+'\')" class="scan-date">'+esc(dt)+'</td>'
+      +'<td><button class="btn btn-xs btn-red" onclick="event.stopPropagation();deleteSingle(\''+esc(s.scan_id)+'\',\''+esc(s.apk_name)+'\')" title="Delete">&#10005;</button></td>'
+      +'</tr>';
+  }).join('');
+}
+
+/* ── Selection ── */
+function toggleRow(cb){
+  const id=cb.dataset.id;
+  if(cb.checked)selectedIds.add(id);else selectedIds.delete(id);
+  updateBulkBar();
+  const row=cb.closest('tr');if(row)row.classList.toggle('selected',cb.checked);
+}
+
+function toggleAll(checked){
+  filteredScans.forEach(s=>{
+    if(checked)selectedIds.add(s.scan_id);else selectedIds.delete(s.scan_id);
+  });
+  document.querySelectorAll('.row-cb').forEach(cb=>{cb.checked=checked;cb.closest('tr').classList.toggle('selected',checked);});
+  updateBulkBar();
+}
+
+function selectAll(){toggleAll(true);document.getElementById('checkAll').checked=true;}
+function clearSelection(){toggleAll(false);document.getElementById('checkAll').checked=false;}
+
+function updateBulkBar(){
+  const n=selectedIds.size;
+  const bar=document.getElementById('bulkBar');
+  bar.classList.toggle('show',n>0);
+  document.getElementById('bulkCount').textContent=n+' scan'+(n!==1?'s':'')+' selected';
+}
+
+/* ── Delete selected (bulk) ── */
+async function deleteSelected(){
+  const ids=[...selectedIds];if(!ids.length)return;
+  const ok=await showConfirm(
+    'Delete '+ids.length+' Scan'+(ids.length!==1?'s':''),
+    'Permanently delete <strong>'+ids.length+'</strong> scan'+(ids.length!==1?'s':'')+
+    '?<br><br>This removes all APK files, decompiled sources, and n8n scan data for the selected scans.<br><br>This <strong>cannot be undone</strong>.',
+    'Delete All',true
+  );
+  if(!ok)return;
+  let ok_count=0,fail_count=0;
+  await Promise.all(ids.map(async id=>{
+    try{
+      const r=await fetch(`${API}/api/scans/${id}`,{method:'DELETE'});
+      if(r.ok){ok_count++;if(id===currentScanId)closeDetail();}
+      else fail_count++;
+    }catch{fail_count++;}
+  }));
+  selectedIds.clear();
+  toast(ok_count+' deleted'+(fail_count?' ('+fail_count+' failed)':''), fail_count?'error':'success');
+  loadAllScans();
+}
+
+/* ── Delete single from table row ── */
+async function deleteSingle(scanId, label){
+  const ok=await showConfirm('Delete Scan','Delete <strong>'+esc(label)+'</strong>?<br><br>Removes APK, decompiled sources, and scan data.','Delete',true);
+  if(!ok)return;
+  try{
+    const r=await fetch(`${API}/api/scans/${scanId}`,{method:'DELETE'});
+    const d=await r.json();
+    if(!r.ok){toast(d.error||'Failed','error');return;}
+    toast('Deleted','success');
+    if(scanId===currentScanId)closeDetail();
+    selectedIds.delete(scanId);
+    loadAllScans();
+  }catch(e){toast(e.message,'error');}
+}
+
+/* ── Load scan detail ── */
+async function loadScan(scanId){
+  try{
+    const resp=await fetch(`${API}/api/scans/${scanId}`);
+    if(!resp.ok)throw new Error('HTTP '+resp.status);
+    currentScan=await resp.json();currentScanId=scanId;
+    renderDetail();
+    document.getElementById('detailPanel').classList.remove('hidden');
+    connectScanSSE(scanId);
+    // Highlight active row
+    document.querySelectorAll('.scan-row').forEach(r=>r.classList.toggle('active-row',r.dataset.id===scanId));
+  }catch(e){toast('Load failed: '+e.message,'error');}
+}
+
+function closeDetail(){
+  if(sse){sse.close();document.getElementById('sseBadge').classList.remove('show');document.getElementById('detailSseLive').style.display='none';}
+  currentScanId=null;currentScan=null;
+  document.getElementById('detailPanel').classList.add('hidden');
+  document.querySelectorAll('.scan-row').forEach(r=>r.classList.remove('active-row'));
+}
+
+/* ── Render detail panel ── */
+function renderDetail(){
+  if(!currentScan)return;
+  document.getElementById('detailName').textContent=currentScan.apk_name||'—';
+  document.getElementById('detailId').textContent=currentScan.scan_id+(currentScan.package_name?' · '+currentScan.package_name:'');
+  const badge=document.getElementById('detailBadge');
+  const st=currentScan.status||'queued';
+  badge.textContent=st;badge.className='sbadge sb-'+st;
+  renderWorkflows();
+}
+
+function renderWorkflows(){
+  const grid=document.getElementById('wfGrid');grid.innerHTML='';
+  const wfs=currentScan?.workflows||{};
+  const top=Object.entries(wfs).filter(([_,w])=>!w.parent);
+  const kids=Object.entries(wfs).filter(([_,w])=>w.parent);
+  for(const[wfId,wf]of top){
+    grid.appendChild(makeWfCard(wfId,wf,false));
+    for(const[cId,cWf]of kids){if(cWf.parent===wfId)grid.appendChild(makeWfCard(cId,cWf,true));}
+  }
+}
+
+function makeWfCard(wfId,wf,isChild){
+  const card=document.createElement('div');card.className='wf-card'+(isChild?' child':'');
+  const st=wf.status||'queued',prog=wf.progress||0;
+  const fillCls=st==='completed'?'done':st==='error'?'err':'';
+  const canTrigger=!isChild&&st!=='running';
+  const btnLbl=(st==='completed'||st==='error')?'&#8635;':'&#9654;';
+  const btnCls=(st==='completed'||st==='error')?'btn-amber':'btn-green';
+  const msg=wf.message?truncate(wf.message,40):'';
+  card.innerHTML=
+    '<div class="wf-info"><div class="wf-label">'+esc(wf.label||wfId)+'</div>'
+    +'<div class="wf-detail"><div class="wf-prog-bar"><div class="wf-prog-fill '+fillCls+'" style="width:'+prog+'%"></div></div>'
+    +'<span>'+prog+'%</span>'+(msg?'<span style="color:var(--t3)">'+esc(msg)+'</span>':'')+'</div></div>'
+    +'<div class="wf-badge wb-'+st+'">'+st+'</div>'
+    +(canTrigger?'<button class="btn btn-xs '+btnCls+'" onclick="triggerWorkflow(\''+esc(wfId)+'\')">'+btnLbl+'</button>':'<button class="btn btn-xs" disabled>'+(st==='running'?'<span class="spinner"></span>':'—')+'</button>');
+  return card;
+}
+
+/* ── SSE ── */
+function connectScanSSE(scanId){
+  if(sse)sse.close();
+  document.getElementById('sseBadge').classList.add('show');
+  document.getElementById('detailSseLive').style.display='block';
+  sse=new EventSource(`${API}/api/scans/${scanId}/stream`);
+  sse.onopen=()=>{sseReconnDelay=2000;};
+  sse.onmessage=ev=>{
+    try{
+      const d=JSON.parse(ev.data);
+      if((d.type==='workflow_update'||d.type==='scan_state')&&currentScan){
+        if(d.workflow_id&&currentScan.workflows[d.workflow_id]){
+          const wf=currentScan.workflows[d.workflow_id];
+          wf.status=d.status||wf.status;wf.message=d.message||wf.message;wf.progress=d.progress??wf.progress;
+        }
+        if(d.scan_status)currentScan.status=d.scan_status;
+        renderDetail();
+        // Update table row badge
+        const row=document.querySelector(`.scan-row[data-id="${currentScanId}"]`);
+        if(row){const cell=row.querySelector('.sbadge');if(cell&&d.scan_status){cell.className='sbadge sb-'+d.scan_status;cell.innerHTML='<span class="status-dot dot-'+d.scan_status+'"></span>'+d.scan_status;}}
+      }
+      if(d.type==='scan_complete'){
+        toast(d.status==='cancelled'?'Scan cancelled':'Scan complete',d.status==='cancelled'?'error':'success');
+        refreshScan();loadAllScans();
+      }
+    }catch{}
+  };
+  sse.onerror=()=>{
+    sse.close();
+    document.getElementById('sseBadge').classList.remove('show');
+    document.getElementById('detailSseLive').style.display='none';
+    if(currentScanId){sseReconnDelay=Math.min(sseReconnDelay*2,30000);setTimeout(()=>{if(currentScanId)connectScanSSE(currentScanId);},sseReconnDelay);}
+  };
+}
+
+/* ── Workflow actions ── */
+async function triggerWorkflow(wfId){
+  if(!currentScanId)return;
+  try{
+    const r=await fetch(`${API}/api/trigger/${currentScanId}/${wfId}`,{method:'POST'});
+    const d=await r.json();
+    toast(r.ok?'Triggered: '+(d.triggered||[]).join(', '):(d.error||'Failed'),r.ok?'success':'error');
+    await refreshScan();
+  }catch(e){toast(e.message,'error');}
+}
+
+async function triggerAll(){
+  if(!currentScanId)return;
+  try{
+    const r=await fetch(`${API}/api/trigger/${currentScanId}/all`,{method:'POST'});
+    const d=await r.json();
+    toast(r.ok?'Triggered: '+(d.triggered||[]).join(', '):(d.error||'Failed'),r.ok?'success':'error');
+    await refreshScan();
+  }catch(e){toast(e.message,'error');}
+}
+
+async function cancelScan(){
+  if(!currentScanId)return;
+  const label=currentScan?.apk_name||currentScanId;
+  const ok=await showConfirm('Cancel Scan','Cancel all running workflows for <strong>'+esc(label)+'</strong>?','Cancel',true);
+  if(!ok)return;
+  try{
+    const r=await fetch(`${API}/api/scans/${currentScanId}/cancel`,{method:'POST'});
+    const d=await r.json();
+    toast(r.ok?'Cancelled':(d.error||'Failed'),r.ok?'success':'error');
+    await refreshScan();
+  }catch(e){toast(e.message,'error');}
+}
+
+async function forceComplete(){
+  if(!currentScanId)return;
+  const ok=await showConfirm('Force Complete','Mark all pending workflows as completed?','Force Complete',false);
+  if(!ok)return;
+  try{
+    const r=await fetch(`${API}/api/scans/${currentScanId}/complete`,{method:'POST'});
+    const d=await r.json();
+    toast(r.ok?'Force-completed':(d.error||'Failed'),r.ok?'success':'error');
+    await refreshScan();
+  }catch(e){toast(e.message,'error');}
+}
+
+async function deleteScanDetail(){
+  if(!currentScanId)return;
+  const label=currentScan?.apk_name||currentScanId;
+  const ok=await showConfirm('Delete Scan','Delete <strong>'+esc(label)+'</strong>?<br><br>Removes APK, decompiled sources, and scan data.<br>This <strong>cannot be undone</strong>.','Delete',true);
+  if(!ok)return;
+  try{
+    const r=await fetch(`${API}/api/scans/${currentScanId}`,{method:'DELETE'});
+    const d=await r.json();
+    if(!r.ok){toast(d.error||'Failed','error');return;}
+    toast('Deleted','success');closeDetail();loadAllScans();
+  }catch(e){toast(e.message,'error');}
+}
+
+async function refreshScan(){
+  if(!currentScanId)return;
+  try{const r=await fetch(`${API}/api/scans/${currentScanId}`);if(r.ok){currentScan=await r.json();renderDetail();}}catch{}
+}
+
+/* ── Acquire ── */
+async function startAcquire(){
+  const pkg=document.getElementById('pkgInput').value.trim();if(!pkg)return;
+  const btn=document.getElementById('btnAcquire');setBtnLoading(btn,true,'…');
+  acquireId=null;acquiredScanId=null;
+  document.getElementById('btnLoadAcquired').style.display='none';
+  renderAcquireSteps('downloading',false);
+  setAcquireMsg('Starting…');
+  document.getElementById('acquireProgress').style.display='block';
+  try{
+    const resp=await fetch(`${API}/acquire`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({package_name:pkg})});
+    const data=await resp.json();
+    if(!resp.ok){setAcquireMsg(data.error||'HTTP '+resp.status,'err');setBtnLoading(btn,false);return;}
+    acquireId=data.acquire_id;pollAcquire();
+  }catch(e){setAcquireMsg(e.message,'err');setBtnLoading(btn,false);}
+}
+
+function pollAcquire(){
+  if(acquirePollTimer)clearTimeout(acquirePollTimer);
+  let delay=2000;
+  const tick=async()=>{
+    if(!acquireId)return;
+    try{
+      const job=await(await fetch(`${API}/api/acquire/${acquireId}/status`)).json();
+      const step=job.step||'downloading',failed=job.status==='error';
+      renderAcquireSteps(step,failed);
+      if(failed){setAcquireMsg('Failed: '+(job.error||'unknown'),'err');setBtnLoading(document.getElementById('btnAcquire'),false);return;}
+      if(job.status==='completed'){
+        renderAcquireSteps('done',false);acquiredScanId=job.scan_id;
+        setAcquireMsg('Done — '+job.scan_id,'ok');
+        document.getElementById('btnLoadAcquired').style.display='block';
+        setBtnLoading(document.getElementById('btnAcquire'),false);
+        toast('Package acquired','success');loadAllScans();return;
+      }
+      setAcquireMsg((STEP_LABELS[step]||step)+'…');delay=2000;
+    }catch{delay=Math.min(delay*1.5,10000);}
+    acquirePollTimer=setTimeout(tick,delay);
+  };
+  acquirePollTimer=setTimeout(tick,2000);
+}
+
+function renderAcquireSteps(cur,failed){
+  const c=document.getElementById('acquireSteps');c.innerHTML='';
+  const ci=STEPS.indexOf(cur);
+  STEPS.forEach((s,i)=>{
+    const dot=document.createElement('div'),lbl=document.createElement('span');lbl.className='step-lbl';lbl.textContent=STEP_LABELS[s];
+    if(failed&&i===ci){dot.className='step-dot err';lbl.classList.add('err');}
+    else if(i<ci||(cur==='done'&&s==='done')){dot.className='step-dot done';lbl.classList.add('done');}
+    else if(i===ci){dot.className='step-dot active';lbl.classList.add('active');}
+    else dot.className='step-dot';
+    c.appendChild(dot);c.appendChild(lbl);
+    if(i<STEPS.length-1){const sep=document.createElement('span');sep.textContent='·';sep.style.cssText='color:var(--bdr2);font-size:9px;';c.appendChild(sep);}
+  });
+}
+
+function setAcquireMsg(msg,type){const el=document.getElementById('acquireMsg');el.textContent=msg;el.className='acq-msg'+(type?' '+type:'');}
+function loadAcquiredScan(){if(!acquiredScanId)return;loadScan(acquiredScanId);}
+
+/* ── Tab switching ── */
+function switchTab(tab){
+  document.querySelectorAll('.main-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.main-tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.getElementById('panel-'+tab).classList.add('active');
+  if(tab==='n8n'&&!n8nLoaded)loadN8nData();
+}
+
+/* ══════════════════════════════════════════════════════
+   n8n Monitor
+══════════════════════════════════════════════════════ */
+let n8nLoaded=false,execFilter='all',execWorkflows=[],autoRefreshTimer=null;
+
+const N8N_WORKFLOWS=[
+  {id:'J4H1MCKmKyx6u42u9l3Na', label:'Secret Scan',          flaskKey:'secret_scan'},
+  {id:'SalPqEbhX2QUxcivR-7xY', label:'Framework Based',      flaskKey:'framework_based'},
+  {id:'gMdtDWy3BjZvKB1V',      label:'MobSF Analysis',        flaskKey:'mobsf_scan'},
+  {id:'2ocETBgCEWSs7jYh',      label:'Component Analysis',    flaskKey:'component_analysis'},
+  {id:'Px5xIOoef7zQ0Eds',      label:'Activity Agent',        flaskKey:'activity'},
+  {id:'8MFIYV0j81PNV32Y',      label:'Service Agent',         flaskKey:'service'},
+  {id:'DETRXGZqYVLGFVH5',      label:'Receiver Agent',        flaskKey:'receiver'},
+  {id:'k41rYR9dHqkC3Mq7',      label:'Provider Agent',        flaskKey:'provider'},
+  {id:'pSwFgr_IpR-zGy0ty35d_', label:'RASP + SSL Pinning',   flaskKey:'rasp_ssl'},
+  {id:'loNSkdzZysRq6Wvs',      label:'Deeplink Analysis',     flaskKey:'deeplink_scan'},
+  {id:'FKWJI7XbNfUgdg9l',      label:'Effort Estimation',     flaskKey:null},
+];
+const N8N_BASE_URL='https://n8n.payatu.sh';
+const WF_BY_ID=Object.fromEntries(N8N_WORKFLOWS.map(w=>[w.id,w]));
+
+function timeAgo(iso){
+  if(!iso)return'—';
+  const s=Math.floor((Date.now()-new Date(iso))/1000);
+  if(s<5)return'just now';if(s<60)return s+'s ago';
+  const m=Math.floor(s/60);if(m<60)return m+'m ago';
+  const h=Math.floor(m/60);if(h<24)return h+'h ago';
+  return Math.floor(h/24)+'d ago';
+}
+
+function execDuration(start,stop){
+  if(!start||!stop)return'—';
+  const ms=new Date(stop)-new Date(start);
+  if(ms<1000)return ms+'ms';
+  if(ms<60000)return(ms/1000).toFixed(1)+'s';
+  return Math.floor(ms/60000)+'m '+Math.round((ms%60000)/1000)+'s';
+}
+
+function statusClass(s){
+  return{success:'es-success',error:'es-error',crashed:'es-error',running:'es-running',waiting:'es-waiting'}[s]||'es-waiting';
+}
+
+/* ── Load executions (n8n Monitor entry point) ── */
+async function loadN8nData(){
+  n8nLoaded=true;
+  // Populate workflow filter dropdown from hardcoded map (once)
+  const sel=document.getElementById('execWfFilter');
+  if(sel.options.length<=1){
+    N8N_WORKFLOWS.forEach(w=>{
+      const o=document.createElement('option');o.value=w.id;o.textContent=w.label;sel.appendChild(o);
+    });
+  }
+  await loadExecData();
+  document.getElementById('n8nLastUpdated').textContent='Updated '+new Date().toLocaleTimeString();
+}
+
+/* ── Execution History ── */
+async function loadExecData(){
+  const tbody=document.getElementById('execTableBody');
+  tbody.innerHTML='<tr><td colspan="6" style="padding:24px;text-align:center;color:var(--t3);font-family:var(--mono);font-size:12px"><span class="spinner"></span> Loading…</td></tr>';
+  try{
+    let url='/api/n8n/executions?limit=50';
+    if(execFilter!=='all')url+='&status='+execFilter;
+    const wfId=document.getElementById('execWfFilter').value;
+    if(wfId)url+='&workflowId='+encodeURIComponent(wfId);
+
+    const resp=await fetch(url);
+    if(!resp.ok)throw new Error('HTTP '+resp.status);
+    const data=await resp.json();
+    const execs=data.data||data||[];
+
+    document.getElementById('execCount').textContent=execs.length+' execution'+(execs.length!==1?'s':'');
+
+    if(!execs.length){
+      tbody.innerHTML='<tr><td colspan="6" style="padding:32px;text-align:center;color:var(--t3);font-family:var(--mono);font-size:12px">No executions found</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML=execs.map(ex=>{
+      const sc=statusClass(ex.status);
+      // Use hardcoded label if we know this workflow ID, else fall back to n8n name
+      const knownWf=WF_BY_ID[ex.workflowId];
+      const shortName=knownWf?knownWf.label:(ex.workflowData?.name||ex.workflowId||'—').replace('Mobile Tower - ','');
+      const dur=execDuration(ex.startedAt,ex.stoppedAt);
+      const ago=timeAgo(ex.startedAt);
+      const isErr=ex.status==='error'||ex.status==='crashed';
+      const errMsg=ex.data?.resultData?.error?.message||ex.data?.resultData?.lastNodeExecuted&&'';
+      const rowCls=ex.status==='running'?'et-running':isErr?'et-error':'';
+      return'<tr class="exec-row-click '+rowCls+'" onclick="openExecDrawer(\''+esc(String(ex.id))+'\')">'
+        +'<td class="exec-time" style="color:var(--t3)">'+esc(String(ex.id))+'</td>'
+        +'<td><div class="exec-wf-name" title="'+esc(shortName)+'">'+esc(shortName)+'</div></td>'
+        +'<td><span class="exec-status '+sc+'">'+esc(ex.status)+'</span></td>'
+        +'<td class="exec-dur">'+esc(dur)+'</td>'
+        +'<td class="exec-time">'+esc(ago)+'</td>'
+        +'<td>'+(errMsg?'<div class="exec-err-preview" title="'+esc(errMsg)+'">'+esc(errMsg.slice(0,80))+'</div>':'<span style="color:var(--t3);font-family:var(--mono);font-size:10px">—</span>')+'</td>'
+        +'</tr>';
+    }).join('');
+  }catch(e){
+    tbody.innerHTML='<tr><td colspan="6" style="padding:24px;text-align:center;color:var(--red);font-family:var(--mono);font-size:12px">'+esc(e.message)+'</td></tr>';
+  }
+}
+
+function setExecFilter(f){
+  execFilter=f;
+  document.querySelectorAll('.exec-filter-btn').forEach(b=>{
+    const match=b.classList.contains('ef-'+f);
+    b.classList.toggle('active',match);
+  });
+  loadExecData();
+}
+
+/* ── Execution detail drawer ── */
+async function openExecDrawer(execId){
+  const drawer=document.getElementById('execDrawer');
+  const body=document.getElementById('drawerBody');
+  document.getElementById('drawerTitle').textContent='Loading…';
+  body.innerHTML='<div style="color:var(--t3);font-size:12px;font-family:var(--mono);display:flex;align-items:center;gap:8px"><span class="spinner"></span> Loading…</div>';
+  drawer.classList.add('open');
+
+  try{
+    const resp=await fetch('/api/n8n/executions/'+execId);
+    if(!resp.ok)throw new Error('HTTP '+resp.status);
+    const ex=await resp.json();
+    const knownWf2=WF_BY_ID[ex.workflowId];
+    const wfName=knownWf2?knownWf2.label:(ex.workflowData?.name||ex.workflowId||'—').replace('Mobile Tower - ','');
+    document.getElementById('drawerTitle').textContent=wfName+' · #'+execId;
+    const dur=execDuration(ex.startedAt,ex.stoppedAt);
+    const err=ex.data?.resultData?.error;
+    const lastNode=ex.data?.resultData?.lastNodeExecuted||'—';
+
+    let html='<div class="exec-meta-grid">';
+    html+='<div class="exec-meta-cell"><div class="exec-meta-label">Workflow</div><div class="exec-meta-val">'+esc(wfName)+'</div></div>';
+    html+='<div class="exec-meta-cell"><div class="exec-meta-label">Status</div><div class="exec-meta-val"><span class="exec-status '+statusClass(ex.status)+'">'+esc(ex.status)+'</span></div></div>';
+    html+='<div class="exec-meta-cell"><div class="exec-meta-label">Duration</div><div class="exec-meta-val">'+esc(dur)+'</div></div>';
+    html+='<div class="exec-meta-cell"><div class="exec-meta-label">Last Node</div><div class="exec-meta-val" style="font-size:11px">'+esc(lastNode)+'</div></div>';
+    html+='<div class="exec-meta-cell"><div class="exec-meta-label">Started</div><div class="exec-meta-val" style="font-size:10px">'+esc(ex.startedAt?new Date(ex.startedAt).toLocaleString():'—')+'</div></div>';
+    html+='<div class="exec-meta-cell"><div class="exec-meta-label">Finished</div><div class="exec-meta-val" style="font-size:10px">'+esc(ex.stoppedAt?new Date(ex.stoppedAt).toLocaleString():'—')+'</div></div>';
+    html+='</div>';
+
+    if(err){
+      html+='<div class="exec-error-box">'
+        +'<div class="exec-error-box-title">&#9888; Error</div>'
+        +'<div class="exec-error-msg">'+esc(err.message||JSON.stringify(err,null,2))+'</div>'
+        +(err.description?'<div class="exec-error-msg" style="margin-top:6px;opacity:.7">'+esc(err.description)+'</div>':'')
+        +'</div>';
+    }
+
+    // Show input data (webhook payload) if available — scan_id, apk_name etc.
+    const nodes=ex.data?.resultData?.runData||{};
+    const webhookNode=Object.keys(nodes).find(k=>k.toLowerCase().includes('webhook')||k.toLowerCase().includes('trigger'));
+    if(webhookNode){
+      const nodeData=nodes[webhookNode];
+      const inputBody=nodeData?.[0]?.data?.main?.[0]?.[0]?.json;
+      if(inputBody){
+        html+='<div class="exec-data-section">'
+          +'<div class="exec-data-label">Webhook Input (scan context)</div>'
+          +'<div class="exec-code">'+esc(JSON.stringify(inputBody,null,2))+'</div>'
+          +'</div>';
+      }
+    }
+
+    // Show any node-level errors
+    const errNodes=Object.entries(nodes).filter(([_,data])=>data?.[0]?.error);
+    if(errNodes.length){
+      html+='<div class="exec-data-section"><div class="exec-data-label">Node Errors</div>';
+      errNodes.forEach(([nodeName,data])=>{
+        const nodeErr=data[0].error;
+        html+='<div class="exec-error-box" style="margin-bottom:8px">'
+          +'<div class="exec-error-box-title">'+esc(nodeName)+'</div>'
+          +'<div class="exec-error-msg">'+esc(nodeErr.message||JSON.stringify(nodeErr))+'</div>'
+          +'</div>';
+      });
+      html+='</div>';
+    }
+
+    body.innerHTML=html;
+  }catch(e){
+    body.innerHTML='<div style="color:var(--red);font-family:var(--mono);font-size:12px">Failed to load: '+esc(e.message)+'</div>';
+  }
+}
+
+function closeExecDrawer(){document.getElementById('execDrawer').classList.remove('open');}
+
+/* ── Auto-refresh ── */
+function toggleAutoRefresh(){
+  const btn=document.getElementById('autoRefreshBtn');
+  if(autoRefreshTimer){
+    clearInterval(autoRefreshTimer);autoRefreshTimer=null;
+    btn.textContent='Auto-refresh: OFF';btn.style.color='var(--t3)';
+    toast('Auto-refresh off','info');
+  }else{
+    autoRefreshTimer=setInterval(()=>{if(document.getElementById('tab-n8n').classList.contains('active'))loadN8nData();},15000);
+    btn.textContent='Auto-refresh: 15s';btn.style.color='var(--acc2)';
+    toast('Auto-refresh every 15s','success');
+  }
+}
+
+/* ── Init ── */
+document.getElementById('pkgInput').addEventListener('keydown',e=>{if(e.key==='Enter')startAcquire();});
+document.getElementById('searchBox').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';filterScans('');}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeExecDrawer();});
+
+loadAllScans();
+</script>
+</body>
+</html>

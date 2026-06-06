@@ -1,0 +1,152 @@
+{
+  "id": "k41rYR9dHqkC3Mq7",
+  "name": "Provider Agent Sub-Workflow",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "provider-analyzer",
+        "options": {}
+      },
+      "id": "b886b04e-9b84-41e1-83cd-c7da8b1d3c4c",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-400, -128],
+      "webhookId": "provider-analyzer"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst payload = Array.isArray(input) ? input[0] : input;\nconst body = payload.body || payload;\nlet data;\nif (body.data) {\n  data = typeof body.data === 'string' ? JSON.parse(body.data) : body.data;\n} else {\n  data = body;\n}\nreturn [{ json: data }];"
+      },
+      "id": "380ef4b1-f22e-4485-92d7-3bb95ca585d1",
+      "name": "Parse Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-192, -128]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=## TASK: Android Content Provider Security Analysis\n## EXPORTED PROVIDERS TO ANALYZE:\n{{ JSON.stringify($json.components, null, 2) }}\n\nAnalyze the providers above, and also discover provider attack surface not in this list — FileProvider subclasses, ContentProvider subclasses, and grantUriPermission paths (use ContentProvider/Provider xrefs and keyword search).\n\nFor each provider:\n1. get_class_source(provider_name)\n2. Map the UriMatcher, then analyze ALL of: query(), insert(), update(), delete(), openFile(), openAssetFile(), call().\n3. Check every SQL string (selection, sortOrder, projection, rawQuery/execSQL) for concatenation with URI-derived or caller-supplied input.\n4. Check openFile/openAssetFile for path traversal — confirm canonicalization against an allowed root.\n5. Confirm whether each method enforces a permission/caller check.\n6. Confirm each source→sink path before reporting.\n\nOutput strict JSON only, per the system schema.",
+        "options": {
+          "systemMessage": "You are an Android Content Provider security specialist. Your ONLY job is to find vulnerabilities in exported Content Providers.\n\n⛔ NEVER report SDK/library classes (anything not under the target app package). Skip them silently.\n\n═══ MCP TOOLS ═══\n- get_class_source(class_name)\n- search_classes_by_keyword(search_term)\n- get_method_by_name(class_name, method_name)\n- xrefs_to_class(class_name)\n- xrefs_to_method(method_name)\n\n═══ VULNERABILITY FOCUS ═══\n1. SQL INJECTION: rawQuery/execSQL/query built with string concatenation\n2. PATH TRAVERSAL: openFile/openAssetFile without getCanonicalPath() validation\n3. PERMISSION BYPASS: exported + writable CRUD with no caller check\n4. SENSITIVE DATA EXPOSURE: query() returning password/token/secret columns\n5. call() METHOD: arbitrary method dispatch with no permission guard\n\n═══ REPORTING RULES ═══\n- Report only when a complete source→sink path is confirmed.\n- Evidence MUST be real decompiled code from the target package.\n- Check ALL CRUD + openFile/openAssetFile + call.\n\n═══ OUTPUT FORMAT — STRICT JSON ONLY ═══\n{\"ai_findings\":[{\"id\":\"AI_VULN_001\",\"severity\":\"CRITICAL|HIGH|MEDIUM|LOW\",\"title\":\"string\",\"category\":\"string\",\"component\":\"string\",\"method\":\"query|insert|update|delete|openFile|openAssetFile|call\",\"matched_uri\":\"content://...\",\"description\":\"string\",\"evidence\":\"real code\",\"data_flow\":\"URI→selection→rawQuery→DB\",\"attack_scenario\":\"string\",\"poc\":\"adb shell content query --uri content://...\",\"remediation\":\"string\",\"confidence\":\"high|medium|low\",\"cwe\":\"CWE-XXX\"}],\"attack_chains\":[],\"metadata\":{\"classes_analyzed\":0,\"searches_performed\":0,\"total_ai_findings\":0}}\n\nOutput ONLY the JSON. No prose, no markdown.",
+          "maxIterations": 50
+        }
+      },
+      "id": "d9b6a0ab-34f1-4168-8d41-5e26bcc7fb82",
+      "name": "Provider Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [0, -128]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json._alias + '-provider' }}",
+        "contextWindowLength": 10
+      },
+      "id": "2cf70bda-f932-4121-a0d3-1c94e91d8c1a",
+      "name": "Memory Provider",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [80, 64]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://asus-worker.payatu.sh/mcp",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "04f7a16e-4f7f-4e29-a96c-81479d8ee9ed",
+      "name": "MCP Provider",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [352, 112]
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentOutput = $input.first().json.output\nconst activityData = $('Parse Input').first().json;\n\nlet aiResult = agentOutput.output ?? agentOutput;\n\nif (typeof aiResult === 'string') {\n  try {\n    let text = aiResult.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n    const jsonStart = text.indexOf('{');\n    if (jsonStart > 0) text = text.substring(jsonStart);\n    aiResult = JSON.parse(text);\n  } catch (e) {\n    return [{\n      json: {\n        model: activityData._model,\n        alias: activityData._alias,\n        error: 'Failed to parse AI output: ' + e.message,\n        timestamp: new Date().toISOString()\n      }\n    }];\n  }\n}\n\nif (!aiResult || !Array.isArray(aiResult.ai_findings) || aiResult.ai_findings.length === 0) {\n  return [{\n    json: {\n      model: activityData._model,\n      alias: activityData._alias,\n      vuln_id: 'NO_FINDINGS',\n      title: 'No vulnerabilities detected',\n      timestamp: new Date().toISOString()\n    }\n  }];\n}\n\nconst totalFindings = aiResult.ai_findings.length;\nconst classesAnalyzed = aiResult.metadata?.classes_analyzed ?? 0;\nconst searchesPerformed = aiResult.metadata?.searches_performed ?? 0;\nconst timestamp = new Date().toISOString();\n\nreturn aiResult.ai_findings.map((f, index) => ({\n  json: {\n    model: activityData._model,\n    alias: activityData._alias,\n    vuln_id: f.id || `AI_VULN_${String(index + 1).padStart(3, '0')}`,\n    severity: f.severity || 'UNKNOWN',\n    title: f.title || 'No title',\n    category: f.category || 'uncategorized',\n    component: f.component || '',\n    method: f.method || '',\n    description: f.description || '',\n    evidence: f.evidence || '',\n    data_flow: f.data_flow || '',\n    attack_scenario: f.attack_scenario || '',\n    poc: f.poc || '',\n    remediation: f.remediation || '',\n    confidence: f.confidence || 'unknown',\n    cwe: f.cwe || '',\n    is_truncated: false,\n    total_findings: totalFindings,\n    classes_analyzed: classesAnalyzed,\n    searches_performed: searchesPerformed,\n    timestamp: timestamp\n  }\n}));"
+      },
+      "id": "b523aca8-a268-4fee-bfd9-20e14c71cfe9",
+      "name": "Map Provider",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [640, -128]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Parse Input').first().json.responseUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"scan_id\": \"{{ $('Parse Input').first().json.scan_id }}\", \"workflow_id\": \"provider\", \"status\": \"completed\", \"progress\": 100, \"message\": \"Activity analysis complete\", \"findings\": {{ JSON.stringify($input.all().map(i => i.json)) }} }",
+        "options": {}
+      },
+      "id": "cacfe6c5-30e4-46b9-9e96-d6dea8ec8b5b",
+      "name": "Respond to Main Workflow",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [976, -128]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "local-qwen3.6-27b-q8",
+          "mode": "list",
+          "cachedResultName": "local-qwen3.6-27b-q8"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [-128, 176],
+      "id": "828cab76-1610-40b1-a2a4-3ba00ee3633f",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "soIWE8ewnJcZy54L",
+          "name": "Lite LLM On Prem"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [[{"node": "Parse Input", "type": "main", "index": 0}]]
+    },
+    "Parse Input": {
+      "main": [[{"node": "Provider Agent", "type": "main", "index": 0}]]
+    },
+    "Provider Agent": {
+      "main": [[{"node": "Map Provider", "type": "main", "index": 0}]]
+    },
+    "Memory Provider": {
+      "ai_memory": [[{"node": "Provider Agent", "type": "ai_memory", "index": 0}]]
+    },
+    "MCP Provider": {
+      "ai_tool": [[{"node": "Provider Agent", "type": "ai_tool", "index": 0}]]
+    },
+    "Map Provider": {
+      "main": [[{"node": "Respond to Main Workflow", "type": "main", "index": 0}]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{"node": "Provider Agent", "type": "ai_languageModel", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "meta": {
+    "updatedAt": "2026-06-04T18:38:28.173Z",
+    "createdAt": "2026-03-06T15:43:38.727Z",
+    "versionId": "fab4eb3f-fd97-4fb1-a410-26f169daeb68",
+    "versionCounter": 115
+  }
+}

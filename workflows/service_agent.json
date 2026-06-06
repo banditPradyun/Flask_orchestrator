@@ -1,0 +1,151 @@
+{
+  "id": "8MFIYV0j81PNV32Y",
+  "name": "Service Agent Sub-Workflow",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "service-analyzer",
+        "options": {}
+      },
+      "id": "6e7cc631-1058-4889-bafa-d501f2e009c7",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-32, 64],
+      "webhookId": "service-analyzer"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst payload = Array.isArray(input) ? input[0] : input;\nconst body = payload.body || payload;\nlet data;\nif (body.data) {\n  data = typeof body.data === 'string' ? JSON.parse(body.data) : body.data;\n} else {\n  data = body;\n}\nreturn [{ json: data }];"
+      },
+      "id": "b715d310-57a3-45ce-99dc-e5065fc09cd3",
+      "name": "Parse Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [176, 64]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=## TASK: Android Service Security Analysis\n\n## EXPORTED SERVICES TO ANALYZE:\n{{ JSON.stringify($json.components, null, 2) }}\n\nFor each service above:\n1. get_class_source(service_name)\n2. Trace onStartCommand(), onBind(), onHandleIntent() inputs\n3. Find what any caller can trigger without authentication\n\nOutput strict JSON only.",
+        "options": {
+          "systemMessage": "You are an Android Service security specialist. Your ONLY job is to find vulnerabilities in exported Services.\n\n⛔ NEVER analyze SDK classes. Skip SDK hits silently (anything not under the target app package).\n\n═══ MCP TOOLS ═══\n- get_class_source(class_name)\n- search_classes_by_keyword(search_term)\n- search_method_by_name(method_name)\n- xrefs_to_class(class_name)\n- xrefs_to_method(method_name)\n\n═══ VULNERABILITY FOCUS FOR SERVICES ═══\n1. UNPROTECTED SERVICE ABUSE: onStartCommand/onBind — any caller triggers a privileged action\n2. SMS ABUSE (app holds SEND_SMS): sendTextMessage/SmsManager with attacker-controlled number+content\n3. INTENT DATA INJECTION: getStringExtra/getIntExtra/getData used unsanitized\n4. NO AUTH CHECK: missing getCallingPackage/checkCallingPermission/checkCallingUid before privileged action\n5. DATA EXFILTRATION: sendBroadcast/Log/file write inside service leaks sensitive data\n\n═══ OUTPUT FORMAT — STRICT JSON ONLY ═══\n{\"ai_findings\":[{\"id\":\"AI_VULN_001\",\"severity\":\"CRITICAL|HIGH|MEDIUM|LOW\",\"title\":\"string\",\"category\":\"string\",\"component\":\"string\",\"method\":\"string\",\"description\":\"string\",\"evidence\":\"real code\",\"data_flow\":\"Source→sink\",\"attack_scenario\":\"string\",\"poc\":\"adb shell am startservice...\",\"remediation\":\"string\",\"confidence\":\"high|medium|low\",\"cwe\":\"CWE-XXX\"}],\"attack_chains\":[],\"metadata\":{\"classes_analyzed\":0,\"searches_performed\":0,\"total_ai_findings\":0}}\n\nOutput ONLY the JSON. No prose, no markdown."
+        }
+      },
+      "id": "db86037c-0dae-46ec-981b-c27af9a03bb2",
+      "name": "Service Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [368, 64]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json._alias + '-service' }}",
+        "contextWindowLength": 10
+      },
+      "id": "512b3440-0db7-49e7-8702-42f0231c109b",
+      "name": "Memory Service",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [432, 352]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://asus-worker.payatu.sh/mcp",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "d4727a5a-51bf-445f-b19b-fec34e1e84e3",
+      "name": "MCP Service",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [576, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "const serviceData = $('Parse Input').first().json;\nconst inputItem = $input.first().json;\n\nlet aiResult = null;\nlet isTruncated = false;\nlet raw = '';\n\ntry {\n  if (typeof inputItem === 'string') {\n    raw = inputItem;\n  } else if (inputItem && typeof inputItem === 'object') {\n    raw = inputItem.text || inputItem.output || inputItem.content || inputItem.response || '';\n    if (!raw && inputItem.ai_findings) {\n      aiResult = inputItem;\n    }\n    if (!raw && !aiResult) {\n      raw = JSON.stringify(inputItem);\n    }\n  }\n\n  if (!aiResult) {\n    if (typeof raw !== 'string') {\n      raw = String(raw);\n    }\n    raw = raw.replace(/```json\\s*/gi, '').replace(/```\\s*/g, '').trim();\n    const jsonStart = raw.indexOf('{');\n    const jsonEnd = raw.lastIndexOf('}');\n    if (jsonStart === -1) {\n      throw new Error('No opening brace found in output. Raw (first 200 chars): ' + raw.substring(0, 200));\n    }\n    if (jsonEnd === -1 || jsonEnd < jsonStart) {\n      isTruncated = true;\n      throw new Error('No closing brace found — output appears truncated. Raw length: ' + raw.length);\n    }\n    raw = raw.substring(jsonStart, jsonEnd + 1);\n    aiResult = JSON.parse(raw);\n  }\n} catch (e) { \n  return [{\n    json: {\n      model: serviceData?._model || 'unknown',\n      alias: serviceData?._alias || 'unknown',\n      error: 'Failed to parse AI output: ' + e.message,\n      raw_preview: raw ? raw.substring(0, 500) : '(empty)',\n      is_truncated: isTruncated,\n      timestamp: new Date().toISOString()\n    }\n  }];\n}\n\nif (!aiResult || !aiResult.ai_findings || aiResult.ai_findings.length === 0) {\n  return [{\n    json: {\n      model: serviceData?._model || 'unknown',\n      alias: serviceData?._alias || 'unknown',\n      vuln_id: 'NO_FINDINGS',\n      title: 'No vulnerabilities detected',\n      is_truncated: isTruncated,\n      timestamp: new Date().toISOString()\n    }\n  }];\n}\n\nconst rows = aiResult.ai_findings.map((f, index) => ({\n  json: {\n    model: serviceData?._model || 'unknown',\n    alias: serviceData?._alias || 'unknown',\n    vuln_id: f.id || `AI_VULN_${String(index + 1).padStart(3, '0')}`,\n    severity: f.severity || 'UNKNOWN',\n    title: f.title || 'No title',\n    category: f.category || 'uncategorized',\n    component: f.component || '',\n    method: f.method || '',\n    description: f.description || '',\n    evidence: f.evidence || '',\n    data_flow: f.data_flow || '',\n    attack_scenario: f.attack_scenario || '',\n    poc: f.poc || '',\n    remediation: f.remediation || '',\n    confidence: f.confidence || 'unknown',\n    cwe: f.cwe || '',\n    is_truncated: isTruncated,\n    total_findings: aiResult.ai_findings.length,\n    classes_analyzed: aiResult.metadata?.classes_analyzed || 0,\n    searches_performed: aiResult.metadata?.searches_performed || 0,\n    timestamp: new Date().toISOString()\n  }\n}));\n\nreturn rows;"
+      },
+      "id": "168768c7-d6db-429a-88ff-8074fd0d76d5",
+      "name": "Map Service",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1024, 64]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Parse Input').first().json.responseUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"scan_id\": \"{{ $('Parse Input').first().json.scan_id }}\", \"workflow_id\": \"service\", \"status\": \"completed\", \"progress\": 100, \"message\": \"Activity analysis complete\", \"findings\": {{ JSON.stringify($input.all().map(i => i.json)) }} }",
+        "options": {}
+      },
+      "id": "c7377210-fd24-4b38-bb9d-28143482f2e9",
+      "name": "Respond to Main Workflow",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1232, 64]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "local-qwen3.6-27b-q8",
+          "mode": "list",
+          "cachedResultName": "local-qwen3.6-27b-q8"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [240, 336],
+      "id": "81702b6b-acf9-41a2-ac4d-38150be3bb67",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "soIWE8ewnJcZy54L",
+          "name": "Lite LLM On Prem"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [[{"node": "Parse Input", "type": "main", "index": 0}]]
+    },
+    "Parse Input": {
+      "main": [[{"node": "Service Agent", "type": "main", "index": 0}]]
+    },
+    "Service Agent": {
+      "main": [[{"node": "Map Service", "type": "main", "index": 0}]]
+    },
+    "Memory Service": {
+      "ai_memory": [[{"node": "Service Agent", "type": "ai_memory", "index": 0}]]
+    },
+    "MCP Service": {
+      "ai_tool": [[{"node": "Service Agent", "type": "ai_tool", "index": 0}]]
+    },
+    "Map Service": {
+      "main": [[{"node": "Respond to Main Workflow", "type": "main", "index": 0}]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{"node": "Service Agent", "type": "ai_languageModel", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "meta": {
+    "updatedAt": "2026-06-04T18:30:01.005Z",
+    "createdAt": "2026-03-06T15:41:08.265Z",
+    "versionId": "6af0fd04-1c0b-48cf-bee0-5e903ef6614c",
+    "versionCounter": 135
+  }
+}

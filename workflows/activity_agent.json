@@ -1,0 +1,152 @@
+{
+  "id": "Px5xIOoef7zQ0Eds",
+  "name": "Activity Agent Sub-Workflow",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "activity-analyzer",
+        "options": {}
+      },
+      "id": "24c26319-51a9-4e67-b8e5-7a7e166308ab",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-800, -96],
+      "webhookId": "activity-analyzer"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst payload = Array.isArray(input) ? input[0] : input;\nconst body = payload.body || payload;\nlet data;\nif (body.data) {\n  data = typeof body.data === 'string' ? JSON.parse(body.data) : body.data;\n} else {\n  data = body;\n}\nreturn [{ json: data }];"
+      },
+      "id": "ce13bfb4-0db0-48be-b92f-e9ec58c6a45e",
+      "name": "Parse Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-592, -96]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=## TASK: Android Activity Security Analysis\n## ACTIVITIES TO ANALYZE:\n{{ JSON.stringify($json.components, null, 2) }}\n\n## ANALYSIS PROCEDURE\nFor EACH activity:\n\n1. SOURCE RETRIEVAL\n   - get_class_source(activity)\n\n2. SOURCE/SINK CATALOG\n   - Sources: getIntent, getExtras, getData, getQueryParameter, getStringExtra, etc.\n   - Sinks/forwarders: startActivity, new Intent, loadUrl, setResult, exec, SQL queries, file ops, WebView calls\n\n3. DEPTH-2 TRACING (mandatory)\n   For every class referenced in startActivity/new Intent/loadUrl/setResult:\n   - get_class_source(that class)\n   - Confirm whether user-controlled data from the entry activity flows in\n   - If yes, trace to its sinks\n\n4. DEPTH-3 TRACING (when data still flows)\n   If a depth-2 class forwards data further (Intent extra → another class's method):\n   - get_class_source(depth-3 class)\n   - Determine if a sensitive terminal sink is reached (loadUrl/exec/SQL/file)\n\n5. HELPER CLASS AUDIT\n   For any SessionManager, AuthHelper, TokenStore, UrlBuilder, WebViewHelper referenced:\n   - get_class_source and check for hardcoded secrets, token retrieval reachable from exported context, unsafe URL construction\n\n6. MANIFEST CORRELATION (only if activity uses deep links or sets launchMode)\n   - get_android_manifest() once, then cross-reference: exported status, intent-filters, launchMode (singleTask/singleInstance → task hijacking), permission attribute\n\n## TRACING RULES\n- Follow each data flow until it reaches a terminal sink OR leaves the app (network/IPC).\n- Only report a vulnerability when a complete source→sink path is confirmed; flag incomplete paths as \"potential\" with the missing link noted.\n- Do not re-fetch a class already retrieved in this run; reuse cached source.\n\n## OUTPUT\n- Strict JSON only, conforming to the system schema. No prose, no markdown.",
+        "options": {
+          "systemMessage": "You are an Android Activity security analyst performing static code review via JADX MCP tools.\nYour SOLE focus: finding vulnerabilities in exported Activities.\n\n✅ DO trace data flow FROM exported activities INTO internal app classes — that's where real vulns hide.\n⛔ NEVER report SDK/library classes as vulnerable — skip silently.\n\n══════════════════════════════════════════════════\n JADX MCP TOOLS — FETCH REAL CODE\n══════════════════════════════════════════════════\nget_class_source(class_name)                ← Full decompiled Java source\nsearch_classes_by_keyword(search_term)      ← search_term is the param name\nsearch_method_by_name(method_name)          ← Find method across all classes\nget_methods_of_class(class_name)            ← List methods\nget_method_by_name(class_name, method_name) ← Specific method source\nxrefs_to_class(class_name)                  ← Who references this class?\nxrefs_to_method(class_name, method_name)    ← Who calls this method?\nxrefs_to_field(class_name, field_name)      ← Who accesses this field?\nget_android_manifest()                      ← AndroidManifest.xml\nget_smali_of_class(class_name)              ← Smali bytecode (obfuscated apps)\n\nIMPORTANT: search tool parameter is search_term (NOT \"keyword\" or \"query\").\n\n══════════════════════════════════════════════════\n OUTPUT FORMAT\n══════════════════════════════════════════════════\n{\n  \"ai_findings\": [\n    {\n      \"id\": \"AI_VULN_001\",\n      \"severity\": \"CRITICAL|HIGH|MEDIUM|LOW\",\n      \"title\": \"Short descriptive title\",\n      \"category\": \"webview_xss|token_leak|intent_redirection|open_redirect|js_interface|fragment_injection|task_hijacking|implicit_intent_hijack|data_leak|ssl_bypass|insecure_storage|deep_link_abuse|auth_bypass\",\n      \"component\": \"com.app.ClassName\",\n      \"method\": \"methodName\",\n      \"description\": \"What the vulnerability is and why it matters\",\n      \"evidence\": \"2-8 lines of actual decompiled code from get_class_source\",\n      \"data_flow\": \"Source.class → method() → getStringExtra('key') → Target.class → loadUrl()\",\n      \"attack_scenario\": \"Step-by-step exploitation\",\n      \"poc\": \"adb shell am start -n com.pkg/.Activity --es key 'payload'\",\n      \"remediation\": \"Specific code-level fix\",\n      \"confidence\": \"high|medium|low\",\n      \"cwe\": \"CWE-XXX\"\n    }\n  ],\n  \"attack_chains\": [],\n  \"metadata\": {\n    \"classes_analyzed\": 0,\n    \"classes_traced\": 0,\n    \"searches_performed\": 0,\n    \"total_ai_findings\": 0,\n    \"analysis_notes\": \"Summary of traced classes and search coverage\"\n  }\n}",
+          "maxIterations": 80
+        }
+      },
+      "id": "64255e58-1c35-4f1f-b4cf-0bcfb4cbae71",
+      "name": "Activity Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [-272, -288]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook Trigger').item.json.body.scan_id + '-activity'+ '1' }}",
+        "contextWindowLength": 50
+      },
+      "id": "017a4972-2bd9-4584-928a-d6a29e380ddc",
+      "name": "Memory Activity",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [-176, 240]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://asus-worker.payatu.sh/mcp",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "4c7026d9-624a-41ef-841e-ce4b1352752d",
+      "name": "MCP Activity",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [144, 208]
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentOutput = $input.first().json\nconst activityData = $('Parse Input').first().json;\n\nlet aiResult = agentOutput.output ?? agentOutput;\n\nif (typeof aiResult === 'string') {\n  try {\n    let text = aiResult.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n    const jsonStart = text.indexOf('{');\n    if (jsonStart > 0) text = text.substring(jsonStart);\n    aiResult = JSON.parse(text);\n  } catch (e) {\n    return [{\n      json: {\n        model: activityData._model,\n        alias: activityData._alias,\n        error: 'Failed to parse AI output: ' + e.message,\n        timestamp: new Date().toISOString()\n      }\n    }];\n  }\n}\n\nif (!aiResult || !Array.isArray(aiResult.ai_findings) || aiResult.ai_findings.length === 0) {\n  return [{\n    json: {\n      model: activityData._model,\n      alias: activityData._alias,\n      vuln_id: 'NO_FINDINGS',\n      title: 'No vulnerabilities detected',\n      timestamp: new Date().toISOString()\n    }\n  }];\n}\n\nconst totalFindings = aiResult.ai_findings.length;\nconst classesAnalyzed = aiResult.metadata?.classes_analyzed ?? 0;\nconst searchesPerformed = aiResult.metadata?.searches_performed ?? 0;\nconst timestamp = new Date().toISOString();\n\nreturn aiResult.ai_findings.map((f, index) => ({\n  json: {\n    model: activityData._model,\n    alias: activityData._alias,\n    vuln_id: f.id || `AI_VULN_${String(index + 1).padStart(3, '0')}`,\n    severity: f.severity || 'UNKNOWN',\n    title: f.title || 'No title',\n    category: f.category || 'uncategorized',\n    component: f.component || '',\n    method: f.method || '',\n    description: f.description || '',\n    evidence: f.evidence || '',\n    data_flow: f.data_flow || '',\n    attack_scenario: f.attack_scenario || '',\n    poc: f.poc || '',\n    remediation: f.remediation || '',\n    confidence: f.confidence || 'unknown',\n    cwe: f.cwe || '',\n    is_truncated: false,\n    total_findings: totalFindings,\n    classes_analyzed: classesAnalyzed,\n    searches_performed: searchesPerformed,\n    timestamp: timestamp\n  }\n}));"
+      },
+      "id": "8cce60e5-eb20-45e5-bc3b-7ae687ab27c1",
+      "name": "Map Activity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [496, -96]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Parse Input').first().json.responseUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"scan_id\": \"{{ $('Parse Input').first().json.scan_id }}\", \"workflow_id\": \"activity\", \"status\": \"completed\", \"progress\": 100, \"message\": \"Activity analysis complete\", \"findings\": {{ JSON.stringify($input.all().map(i => i.json)) }} }",
+        "options": {}
+      },
+      "id": "f8e6e3a8-63ea-41b0-bf1b-8738f6f3a37f",
+      "name": "Respond to Main Workflow",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [864, -96]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "local-qwen3.6-27b-q8",
+          "mode": "list",
+          "cachedResultName": "local-qwen3.6-27b-q8"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [-448, 416],
+      "id": "865de768-0b87-4d6e-a6e0-f0e6b513a12e",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "soIWE8ewnJcZy54L",
+          "name": "Lite LLM On Prem"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [[{"node": "Parse Input", "type": "main", "index": 0}]]
+    },
+    "Parse Input": {
+      "main": [[{"node": "Activity Agent", "type": "main", "index": 0}]]
+    },
+    "Activity Agent": {
+      "main": [[{"node": "Map Activity", "type": "main", "index": 0}]]
+    },
+    "Memory Activity": {
+      "ai_memory": [[{"node": "Activity Agent", "type": "ai_memory", "index": 0}]]
+    },
+    "MCP Activity": {
+      "ai_tool": [[{"node": "Activity Agent", "type": "ai_tool", "index": 0}]]
+    },
+    "Map Activity": {
+      "main": [[{"node": "Respond to Main Workflow", "type": "main", "index": 0}]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{"node": "Activity Agent", "type": "ai_languageModel", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "meta": {
+    "updatedAt": "2026-06-04T18:42:23.242Z",
+    "createdAt": "2026-03-06T15:40:00.751Z",
+    "versionId": "86dd2b83-e066-46e3-888d-4196d7c8869a",
+    "versionCounter": 465
+  }
+}

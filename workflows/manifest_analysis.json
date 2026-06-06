@@ -1,0 +1,402 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "command": "=apkanalyzer manifest print {{ $json.apk_path }}",
+        "cwd": "/home/payatu/"
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        -1280,
+        1376
+      ],
+      "id": "359d686c-43e6-42bd-93c0-7416c9dba5ec",
+      "name": "Execute a command",
+      "credentials": {
+        "sshPassword": {
+          "id": "50xswM2966r0JZ3B",
+          "name": "SSH_MT_onprem"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// COMPONENT-SEGREGATED ROUTER v8 (Sibling-Based Capture)\n// Captures full blocks by looking ahead to the next component\n// ============================================================\n\nconst raw = $input.first().json.stdout || '';\nif (!raw.trim()) throw new Error('Empty manifest data.');\n\nconst SKIP_PREFIXES = [\n   'com.google.','androidx.', 'android.', 'com.android.',\n  'com.squareup.', 'com.facebook.', 'com.twitter.',\n  'com.razorpay.', 'com.darvin.', 'com.lingzhiyi.'\n];\n\nconst pkg = (raw.match(/package=[\"']([^\"']+)[\"']/) || ['','unknown'])[1];\n\n/**\n * Extracts components by matching until the next sibling tag.\n * Handles blocks with child tags and self-closing tags interchangeably.\n */\nfunction extractFullComponents(tagName) {\n  const components = [];\n  \n  // Lookahead for any sibling component or the end of the application/manifest block\n  const siblings = 'activity|service|receiver|provider|meta-data|uses-library|\\\\/application|\\\\/manifest';\n  \n  // REGEX: Match <tagName followed by everything UNTIL we see the next <sibling\n  const rx = new RegExp(`<${tagName}[\\\\s\\\\S]*?(?=\\\\s*<(?:${siblings}))`, 'g');\n  \n  let m;\n  while ((m = rx.exec(raw)) !== null) {\n    const fullBody = m[0].trim();\n    \n    // Extract name for filtering\n    const nameMatch = fullBody.match(/android:name=[\"']([^\"']+)[\"']/);\n    const name = nameMatch ? nameMatch[1] : null;\n    if (!name) continue;\n\n    // SDK Filtering\n    if (SKIP_PREFIXES.some(p => name.startsWith(p))) continue;\n\n    const isExported = fullBody.includes('android:exported=\"true\"');\n\n    components.push({\n      name,\n      exported: isExported,\n      body: fullBody, // Now contains intent-filters, data, etc.\n      type: tagName.charAt(0).toUpperCase() + tagName.slice(1)\n    });\n  }\n  return components;\n}\n\n// ── Extraction ───────────────────────────────────────────────\nconst activities = extractFullComponents('activity');\nconst services   = extractFullComponents('service');\nconst receivers  = extractFullComponents('receiver');\nconst providers  = extractFullComponents('provider');\n\n// ── n8n Output ───────────────────────────────────────────────\nreturn [\n  { json: { type: 'Activities', count: activities.length, components: activities, package: pkg } },\n  { json: { type: 'Services',   count: services.length,   components: services,   package: pkg } },\n  { json: { type: 'Receivers',  count: receivers.length,  components: receivers,  package: pkg } },\n  { json: { type: 'Providers',  count: providers.length,  components: providers,  package: pkg } }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1072,
+        1376
+      ],
+      "id": "86d5e500-0358-49e5-a94b-47c940923c42",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// COMPONENT-LEVEL SDK FILTER\n// Specifically designed for the 4-bucket manifest input\n// ============================================================\n\nconst SKIP_PREFIXES = [\n    'com.google.','androidx.', 'android.', 'com.android.',\n  'com.squareup.', 'com.facebook.', 'com.twitter.',\n  'com.amazonaws.', 'io.fabric.', 'com.crashlytics.',\n  'com.onesignal.', 'com.appsflyer.', 'com.adjust.',\n  'com.braze.', 'com.newrelic.', 'com.datadog.',\n  'com.instabug.', 'com.zendesk.', 'com.intercom.',\n  'com.unity3d.', 'com.ironsource.', 'com.applovin.',\n  'com.mopub.', 'com.flurry.', 'com.localytics.',\n  'com.clevertap.', 'com.bumptech.', 'com.microsoft.',\n  'com.evernote.', 'com.razorpay.', 'com.darvin.',\n  'com.lingzhiyi.'\n];\n\nconst results = [];\n\n// Loop through the 4 items (Activities, Services, Receivers, Providers)\nfor (const item of $input.all()) {\n  const data = item.json;\n  \n  if (!data.components || !Array.isArray(data.components)) {\n    results.push(item); // Keep items that don't have components (like metadata)\n    continue;\n  }\n\n  // Filter the internal components array\n  const filteredComponents = data.components.filter(comp => {\n    const name = comp.name || '';\n    // Returns TRUE if the name does NOT start with any skip prefix\n    return !SKIP_PREFIXES.some(prefix => name.startsWith(prefix));\n  });\n\n  // Create a new item with only the filtered components\n  results.push({\n    json: {\n      ...data,\n      components: filteredComponents,\n      count: filteredComponents.length,\n      original_count: data.count\n    }\n  });\n}\n\nreturn results;\n"
+      },
+      "id": "67042e66-6e9a-497a-9e29-c6e52606202e",
+      "name": "Filter App-Only Components",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -864,
+        1376
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const activities = $input.all()\n  .map(i => i.json)\n  .filter(i => i.type === 'Activity');\n\nconst parsed = $('Parse Input').first().json;\n\nreturn [{\n  json: {\n    type: 'Activity',\n    components: activities.length ? activities : [],\n    count: activities.length,\n    _model: 'local-qwen3.6-27b-q8',\n    _alias: 'local-qwen3.6-27b-q8',\n    scan_id: parsed.scan_id,\n    responseUrl: parsed.callback_url,\n    skipped: activities.length === 0 // optional\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        1184
+      ],
+      "id": "33dcbe88-669e-481a-8382-aa999598d050",
+      "name": "Activity Code"
+    },
+    {
+      "parameters": {
+        "jsCode": "const services = $input.all()\n  .map(i => i.json)\n  .filter(i => i.type === 'Service');\n\nconst parsed = $('Parse Input').first().json;\n\nreturn [{\n  json: {\n    type: 'Service',\n    components: services.length ? services : [],\n    count: services.length,\n    _model: 'local-qwen3.6-27b-q8',\n    _alias: 'local-qwen3.6-27b-q8',\n    scan_id: parsed.scan_id,\n    responseUrl: parsed.callback_url,\n    skipped: services.length === 0 // optional\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        1344
+      ],
+      "id": "f3f55a1f-93d0-46a1-84c2-24ce4b2fb5e8",
+      "name": "Service Code"
+    },
+    {
+      "parameters": {
+        "jsCode": "const receivers = $input.all()\n  .map(i => i.json)\n  .filter(i => i.type === 'Receiver');\n\nconst parsed = $('Parse Input').first().json;\n\nreturn [{\n  json: {\n    type: 'Receiver',\n    components: receivers.length ? receivers : [],\n    count: receivers.length,\n    _model: 'local-qwen3.6-27b-q8',\n    _alias: 'local-qwen3.6-27b-q8',\n    scan_id: parsed.scan_id,\n    responseUrl: parsed.callback_url,\n    skipped: receivers.length === 0 // optional\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        1488
+      ],
+      "id": "09a09434-2e3e-434f-9aab-382801d14e7d",
+      "name": "Receiver Code"
+    },
+    {
+      "parameters": {
+        "jsCode": "const providers = $input.all()\n  .map(i => i.json)\n  .filter(i => i.type === 'Provider');\n\nconst parsed = $('Parse Input').first().json;\n\nreturn [{\n  json: {\n    type: 'Provider',\n    components: providers.length ? providers : [], // always include\n    count: providers.length,\n    _model: 'local-qwen3.6-27b-q8',\n    _alias: 'local-qwen3.6-27b-q8',\n    scan_id: parsed.scan_id,\n    responseUrl: parsed.callback_url,\n    skipped: providers.length === 0 // optional flag if you still want it\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        1648
+      ],
+      "id": "26fa49a5-942d-48c9-be04-a92a4a0ed7d7",
+      "name": "Provider Code"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "components",
+        "options": {}
+      },
+      "id": "42118bab-60a1-488a-ba2a-735574970932",
+      "name": "Component Split",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.payatu.sh/webhook/activity-analyzer",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        768,
+        720
+      ],
+      "id": "36d0f410-fec1-4cb1-b7bf-2a56887b992f",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.payatu.sh/webhook/service-analyzer",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        704,
+        1232
+      ],
+      "id": "35778ff9-7bd6-4af9-80b7-1953f4324f83",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.payatu.sh/webhook/receiver-analyzer",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        768,
+        1472
+      ],
+      "id": "f5c1a6d7-0c3a-40e0-ba59-b150aaf2a8f0",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.payatu.sh/webhook/provider-analyzer",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        912,
+        1712
+      ],
+      "id": "975b0214-1676-43a4-a897-79af8cb20b0c",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "component-analysis",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -2224,
+        1376
+      ],
+      "id": "fdf11522-11cf-4807-8753-5672c2e09e7e",
+      "name": "Webhook",
+      "webhookId": "8c6c4663-c67e-414e-bb16-8b51999f1cad"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst body = input.body || input;\nreturn [{ json: body }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2016,
+        1376
+      ],
+      "id": "0aa1c24c-32b2-4b8c-a936-9cc5ddfac2e7",
+      "name": "Parse Input"
+    }
+  ],
+  "connections": {
+    "Execute a command": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "Filter App-Only Components",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter App-Only Components": {
+      "main": [
+        [
+          {
+            "node": "Component Split",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Activity Code": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Service Code": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receiver Code": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Provider Code": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Component Split": {
+      "main": [
+        [
+          {
+            "node": "Activity Code",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Service Code",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Receiver Code",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Provider Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        []
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        []
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        []
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        []
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Parse Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Input": {
+      "main": [
+        [
+          {
+            "node": "Execute a command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Webhook": [
+      {
+        "headers": {
+          "host": "n8n.payatu.sh",
+          "user-agent": "python-requests/2.32.5",
+          "content-length": "213",
+          "accept": "*/*",
+          "accept-encoding": "gzip, br",
+          "cdn-loop": "cloudflare; loops=1",
+          "cf-connecting-ip": "122.170.112.214",
+          "cf-ipcountry": "IN",
+          "cf-ray": "9e88c1453f06e15c-MRS",
+          "cf-visitor": "{\"scheme\":\"https\"}",
+          "cf-warp-tag-id": "6273e14d-3614-4f23-8927-3e1d63e03c68",
+          "connection": "keep-alive",
+          "content-type": "application/json",
+          "x-forwarded-for": "122.170.112.214",
+          "x-forwarded-proto": "https"
+        },
+        "params": {},
+        "query": {},
+        "body": {
+          "scan_id": "37179829-LDC",
+          "apk_path": "/home/payatu/apks/LDC/LDC.apk",
+          "apk_name": "LDC.apk",
+          "decompiled_path": "/home/payatu/apks/LDC/LDC_decompiled",
+          "callback_url": "http://100.79.125.114:9999/api/callback"
+        },
+        "webhookUrl": "https://n8n.payatu.sh/webhook/component-analysis",
+        "executionMode": "production"
+      }
+    ]
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "793927029871a5e08f1486ae43c4bfb2882b8c75cdccaa6210febef530f141f0"
+  }
+}
